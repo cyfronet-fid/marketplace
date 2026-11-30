@@ -1,7 +1,7 @@
-# Release notes for nodes
+# Release notes for whitelabel nodes
 
-These notes are for node operators. Each release that changes something for a
-node has one file in this directory. The file lists the changes and the steps
+These notes are for the operators of whitelabel nodes. Each release that
+changes something for a whitelabel node has one file in this directory. The file lists the changes and the steps
 that a node must do after the upgrade.
 
 Read the notes of each version between your current version and the target
@@ -13,4 +13,4 @@ The full list of changes is in [CHANGELOG.md](../../CHANGELOG.md).
 
 | Version | Action required | Summary |
 | --- | --- | --- |
-| [4.8.0](4.8.0.md) | Yes | New image name for the whitelabel Marketplace, Ruby security update, one database schema for all variants, frontend customization, Matomo statistics, JSON logs |
+| [4.8.0](4.8.0.md) | Yes | New image name for the whitelabel Marketplace, Ruby security update, database migrations, whitelabel frontend inside the image, Matomo statistics, JSON logs |
