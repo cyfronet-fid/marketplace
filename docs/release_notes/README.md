@@ -13,4 +13,4 @@ The full list of changes is in [CHANGELOG.md](../../CHANGELOG.md).
 
 | Version | Action required | Summary |
 | --- | --- | --- |
-| [4.8.0](4.8.0.md) | Yes | New image name for the whitelabel Marketplace, one database schema for all variants, frontend customization, Matomo statistics, JSON logs |
+| [4.8.0](4.8.0.md) | Yes | New image name for the whitelabel Marketplace, Ruby security update, one database schema for all variants, frontend customization, Matomo statistics, JSON logs |
