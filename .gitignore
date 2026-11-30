@@ -43,10 +43,14 @@ yarn-debug.log*
 
 # Ignore IDE configuration
 /.idea
+/.vscode
 /.env
 /.run/*
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Ignore agents data
+/.agents
 
 # Envs & credentials
 .env
@@ -56,6 +60,4 @@ yarn-debug.log*
 !.env.test
 # Runtime settings of the docker-compose-<variant>.yml deployments
 /marketplace-*.env
-# Settings and secrets of docker-compose-glitchtip.yml
-/glitchtip.env
 master.key

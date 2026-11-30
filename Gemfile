@@ -3,7 +3,7 @@
 source "https://rubygems.org"
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby "3.3.11"
+ruby "3.3.14"
 
 gem "rails", "~> 7.2.3"
 gem "pg", "~> 1.5", "< 2.0"
@@ -84,8 +84,6 @@ gem "jira-ruby"
 # soap
 gem "savon", "~> 2.15"
 
-gem "google-apis-analyticsreporting_v4", "~> 0.5"
-
 gem "sidekiq", ">= 8.0.9"
 gem "sidekiq-cron", "~> 2.4"
 gem "sidekiq-limit_fetch", "~>4.4"
@@ -136,11 +134,17 @@ end
 
 gem "tzinfo-data", platforms: %i[windows jruby]
 
-# Error tracking and logs; active in every environment that sets SENTRY_DSN
+# Error tracking; active in every environment that sets SENTRY_DSN
 # (config/initializers/sentry.rb).
 gem "sentry-ruby", "~> 5.28"
 gem "sentry-rails", "~> 5.28"
 gem "sentry-sidekiq", "~> 5.28"
+
+# Structured logs in production (lib/otel_logging). lograge writes one
+# entry for each request. opentelemetry-api gives the trace context of an
+# entry; the tracing SDK is not installed.
+gem "lograge", "~> 0.16"
+gem "opentelemetry-api", "~> 1.11"
 
 gem "faraday", "~> 1.10"
 gem "faraday_middleware"

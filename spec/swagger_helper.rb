@@ -70,6 +70,26 @@ RSpec.configure do |config|
         }
       }
     },
+    "v1/statistics_swagger.json" => {
+      openapi: "3.0.1",
+      info: {
+        title: "EOSC Marketplace Statistics API",
+        version: "v1",
+        description:
+          "Service statistics of this Node for the Resource Catalogue, by PID. Any user token reads them; " \
+          "no role is needed. The figures are all-time and match the ones ESS sends."
+      },
+      paths: {},
+      components: {
+        securitySchemes: {
+          authentication_token: {
+            type: :apiKey,
+            name: "X-User-Token",
+            in: :header
+          }
+        }
+      }
+    },
     "v1/users_swagger.json" => {
       openapi: "3.0.1",
       info: {
@@ -374,4 +394,8 @@ RSpec.configure do |config|
   # the key, this may want to be changed to avoid putting yaml in json files.
   # Defaults to json. Accepts ':json' and ':yaml'.
   config.openapi_format = :json
+
+  # rswag resolves the file $refs of a schema against the working directory:
+  # https://github.com/rswag/rswag/issues/393
+  config.around(:each, :swagger_doc) { |example| Dir.chdir(Rails.root.join("swagger/v1")) { example.run } }
 end

@@ -4,6 +4,7 @@ require_relative "boot"
 
 require "rails/all"
 require "humanize"
+require_relative "../lib/matomo/configuration"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -35,7 +36,10 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    config.autoload_lib(ignore: %w[assets tasks versions])
+    # lib/matomo is required above: config.matomo is built before autoloading.
+    # config/environments/production.rb and config/puma.rb require
+    # lib/otel_logging: the log formatter is built before autoloading.
+    config.autoload_lib(ignore: %w[assets matomo otel_logging tasks versions])
 
     default_redis_url = Rails.env.test? ? "redis://localhost:6379/1" : "redis://localhost:6379/0"
 
@@ -43,10 +47,6 @@ module Mp
 
     config.active_storage.queues.analysis = :active_storage_analysis
     config.active_storage.queues.purge = :active_storage_purge
-
-    # Matomo is off when MP_MATOMO_URL is not set.
-    config.matomo_url = ENV.fetch("MP_MATOMO_URL", nil)
-    config.matomo_site_id = ENV.fetch("MP_MATOMO_SITE_ID", 1).to_i
 
     # Hierachical locales file structure
     # see https://guides.rubyonrails.org/i18n.html#configure-the-i18n-module
@@ -69,7 +69,6 @@ module Mp
 
     config.providers_dashboard_url = ENV.fetch("PROVIDERS_DASHBOARD_URL", "https://integration.providers.sandbox.eosc-beyond.eu/")
 
-    config.google_api_key_path = ENV.fetch("GOOGLE_AUTH_KEY_FILEPATH", "config/google_api_key.json")
     config.monitoring_data_enabled = ActiveModel::Type::Boolean.new.cast(ENV.fetch("MONITORING_DATA_ENABLED", false))
     config.monitoring_data_host = ENV.fetch("MONITORING_DATA_URL", "https://api.devel.argo.grnet.gr/api")
     config.monitoring_data_token = ENV.fetch("MONITORING_DATA_TOKEN",
@@ -116,11 +115,13 @@ module Mp
     config.mail_logo_path = ENV["MAIL_LOGO_PATH"].presence&.then { |path| Rails.root.join(path) }
 
     config.enable_external_search = ActiveModel::Type::Boolean.new.cast(ENV.fetch("MP_ENABLE_EXTERNAL_SEARCH", false))
-    config.analytics_enabled = ActiveModel::Type::Boolean.new.cast(ENV.fetch("ANALYTICS_ENABLED", false))
 
     config.bos_base_url = ENV.fetch("BOS_API_URL", "http://localhost:8000")
     config.bos_api_key = ENV.fetch("BOS_API_KEY", "")
     config.bos_enabled = ActiveModel::Type::Boolean.new.cast(ENV.fetch("BOS_ENABLED", false))
+
+    # Raises Matomo::Configuration::Error when MP_MATOMO_ENABLED is true without a valid URL and site ID.
+    config.matomo = Matomo::Configuration.new(ENV)
 
     config.federation_api_base_url = ENV.fetch("FEDERATION_API_BASE_URL", "http://federatedsearch.service.eosc-beyond.eu/federation/services")
     config.aggregator_type = ENV.fetch("AGGREGATOR_TYPE", "pc")

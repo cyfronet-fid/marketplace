@@ -50,6 +50,12 @@ Services of a hub project, `docker-compose-hub-<variant>.yml`:
 - `transform-api` and `transform-worker`: the transform service, one image. The
   worker reads the marketplace API of the variant and writes to Solr.
 
+The services `transform-api`, `transform-worker` and `redis` have the compose
+profile `transform`. The scripts activate the profile. Solr keeps its data in
+a named volume, thus the transform service is only necessary for a load. After
+the first full load, `--no-transform` deploys a hub without the three
+services.
+
 ## Files on the host
 
 ROOT is the parent directory of the checkout. The scripts derive ROOT from
@@ -91,7 +97,9 @@ ROOT/hubs/.last-deployed-<variant>        state of the last complete hub deploy
    URI `<hub URL>/api/web/auth/checkin`. The compose file of the hub sets the
    OIDC endpoints; endpoint values in the env file have no effect. The pl
    compose file also sets `OIDC_CLIENT_ID`, thus the pl env file does not
-   need it.
+   need it. `MATOMO_ENABLED`, `MATOMO_URL` and `MATOMO_SITE_ID` are optional,
+   with the rules in the compose header. The site ID is the Discovery Hub
+   site, not the Marketplace site (`MP_MATOMO_SITE_ID`).
 
 ## Run
 
@@ -115,7 +123,8 @@ cd <ROOT>
 | `deploy-multi.sh down pl`        | Remove pl: containers, images, database and media.                           |
 | `deploy-hubs.sh`                 | Both hubs, only when a checkout, the hub compose file or `lib/versions/hub` changed. |
 | `deploy-hubs.sh pl`              | Only the pl hub, always.                                                     |
-| `deploy-hubs.sh seed pl`         | Create the Solr collections of pl if absent, then start a full load.         |
+| `deploy-hubs.sh --no-transform pl` | The pl hub without the transform services. Their containers are removed; Solr keeps its data. |
+| `deploy-hubs.sh seed pl`         | Create the Solr collections of pl if absent, then start a full load. Starts the transform services when they are absent. |
 | `deploy-hubs.sh up pl`           | Recreate the containers of the pl hub from the current images, without a build, for a changed env file. |
 | `deploy-hubs.sh down pl`         | Remove the pl hub: containers, images, database, Solr and Zookeeper volumes. |
 
@@ -170,7 +179,11 @@ and a hub call also needs `MP_HUBS_DIR` and `MP_APP_DIR`.
    4. Compute the state: the three commits, the blob hash of the hub compose
       file and the tree hash of `lib/versions/hub`. The two hashes come from
       HEAD, not from the working tree. Without `--force`, skip the hub when
-      the state equals `.last-deployed-<variant>`.
+      the state equals `.last-deployed-<variant>` and the transform
+      containers match the `--no-transform` setting. `seed` and
+      `up --no-transform` change the containers without a state write; the
+      deploy then runs although the state is equal, and reconciles the
+      containers.
    5. Build the images:
       - `api` from the backend directory of the hub checkout.
       - `ui` from `hub/ui.Dockerfile`. The build argument
@@ -183,16 +196,21 @@ and a hub call also needs `MP_HUBS_DIR` and `MP_APP_DIR`.
         checkout, one image.
    6. Recreate the containers. The volumes of `db`, `solr` and `zoo` stay.
       Solr uploads the configsets to Zookeeper at the first start of its
-      volume.
-   7. Write the state file.
-   8. On the first deploy, seed Solr.
+      volume. With `--no-transform` the transform services are not built and
+      not started, and the script removes their containers.
+   7. Write the state file. `--no-transform` adds a marker to the state, thus
+      a deploy with the other setting deploys the hub again.
+   8. On the first deploy, seed Solr. With `--no-transform` there is no seed;
+      run `deploy-hubs.sh seed <variant>` later.
 
 ### Seed of Solr
 
 The seed runs after the first deploy and with `deploy-hubs.sh seed <variant>`.
-The script reaches Solr and the transform API on the localhost ports of the
-compose file: 8916 and 8116 for pl, 8918 and 8118 for marketplace. The
-collections prefix is `pl_` for pl and empty for marketplace.
+The seed needs the transform service: the `seed` mode starts the transform
+services when they are absent, for example after a deploy with
+`--no-transform`. The script reaches Solr and the transform API on the
+localhost ports of the compose file: 8916 and 8116 for pl, 8918 and 8118 for
+marketplace. The collections prefix is `pl_` for pl and empty for marketplace.
 
 1. Wait until Solr and the transform API answer.
 2. When `<prefix>all_collection` does not exist, POST `create_collections` to
@@ -202,7 +220,9 @@ collections prefix is `pl_` for pl and empty for marketplace.
    resources from `/api/v1/ess` of the instance with `MP_API_TOKEN`,
    transforms them and writes them to Solr. The load runs in the background.
 
-Watch the load with:
+A full load takes a long time. The first deploy of a hub thus takes a long
+time, and the hub search stays incomplete until the load completes. Watch the
+load with:
 
 ```sh
 docker logs -f mp-multitenancy-<variant>-hub-transform-worker-1
@@ -254,70 +274,64 @@ curl -s 'http://127.0.0.1:8916/solr/pl_all_collection/select?q=*:*&rows=0'
 
 ## Error tracking
 
-GlitchTip receives the exceptions of the instances through the Sentry gems.
-`docker-compose-glitchtip.yml` runs it on the staging host as the compose
-project `glitchtip`: the application in one container, Postgres 18 and
-Valkey, the UI on the localhost port 3020. The reverse proxy of the host
-serves the slot names only (`marketplace-N.DOMAIN` to the port `30N`), so
-GlitchTip takes the slot 20: `https://marketplace-20.DOMAIN`. Production
-instances send to the same server.
+The Sentry server of Cyfronet receives the exceptions of the instances
+through the Sentry gems. Another team operates the server. All variants and
+all instances report to one Sentry project, with one DSN. Four fields tell
+the events apart:
 
-Setup, once:
+| Field | Value | Source |
+|-------|-------|--------|
+| tag `variant` | `marketplace`, `pl` or `whitelabel` | `MARKETPLACE_VARIANT` |
+| tag `instance` | host of the instance, for example `marketplace-16.DOMAIN` | `ROOT_URL` |
+| environment | `production`, `staging` or `pr` | `SENTRY_ENVIRONMENT` |
+| release | commit of the deploy | `MP_VERSION` |
 
-1. Write `glitchtip.env` next to the compose file. The header of the compose
-   file lists the variables: the secret key, the database password, the
-   public URL of the slot, the SMTP URL and the sender address.
-2. Start the project. The migrations run at the start.
+`config/initializers/sentry.rb` starts Sentry only when `SENTRY_DSN` has a
+value. The environment of each type of instance:
 
-   ```sh
-   cd <ROOT>/marketplace
-   docker compose -p glitchtip -f docker-compose-glitchtip.yml up -d
-   ```
+| Instance | `SENTRY_DSN` | `SENTRY_ENVIRONMENT` |
+|----------|--------------|----------------------|
+| production instance | DSN of the project | `production` |
+| staging instance | DSN of the project | `staging` |
+| PR instance | DSN of the project | `pr` |
+| local deploy | not set | not set |
 
-3. Make sure that the slot answers. The health check needs the public host
-   name; a request to `127.0.0.1` gets a 400 from `ALLOWED_HOSTS`.
+A PR instance runs with `RAILS_ENV=production`. Without `SENTRY_ENVIRONMENT`
+the events of a PR instance show as `production` events. A local deploy does
+not report to Sentry: keep `SENTRY_DSN` out of the env file of a local deploy.
 
-   ```sh
-   curl -sI https://marketplace-20.DOMAIN/_health/
-   ```
+Setup of an instance:
 
-   Another host sets `MP_GLITCHTIP_PORT` and the two name variables of
-   `glitchtip.env` to a free slot of that host.
-4. Open the UI and register the first user. Then set
-   `ENABLE_USER_REGISTRATION=False` and `ENABLE_ORGANIZATION_INVITATION=True`
-   in `glitchtip.env` and run the `up -d` command again. Without the second
-   variable an invitation to a new email address gets the answer "Only
-   existing users may be invited".
-5. Create an organization and one project per variant. The settings of a
-   project show its DSN.
-6. Add two lines to `marketplace-<variant>.env` of each instance, then deploy
-   the variant. A production deployment sets the same two variables with
-   `SENTRY_ENVIRONMENT=production`.
+1. Get the DSN from the Sentry UI: the settings of the project, the page
+   "Client Keys".
+2. Add two lines to `marketplace-<variant>.env` of the instance, then deploy
+   the variant. The DSN is the same in each env file.
 
    ```
    SENTRY_DSN=<DSN of the project>
    SENTRY_ENVIRONMENT=staging
    ```
 
-`config/initializers/sentry.rb` activates in every environment that sets
-`SENTRY_DSN`, so a local run can report to a local GlitchTip too (set
-`SENTRY_ENVIRONMENT`, default: the Rails environment). `SENTRY_TRACES_SAMPLE_RATE` (default 0.01) is the share of the
-requests stored as transactions. The release of an event is the commit of
-`MP_VERSION`, so the UI can filter the events of one deploy. The instance
-also sends logs to the Logs view of the project: one entry per request, job
-and mail. `SENTRY_LOGS=false` turns the logs off; `SENTRY_LOGS_QUERIES=true`
-adds one entry per SQL query, which are many. Test from the web container of
-an instance:
+3. Send a test event from the web container of the instance:
 
-```sh
-docker exec mp-multitenancy-pl-web-1 bin/rails runner \
-  'Sentry.capture_message("test"); Sentry.logger.info("test log"); Sentry.get_current_client.flush'
-```
+   ```sh
+   docker exec mp-multitenancy-pl-web-1 bin/rails runner \
+     'Sentry.capture_message("test"); Sentry.get_current_client.flush'
+   ```
+
+4. Make sure that the event shows in the Sentry UI with the two tags, the
+   environment and the release.
+
+`SENTRY_TRACES_SAMPLE_RATE` (default 0.01) is the share of the requests
+stored as transactions. The UI can filter the events of one deploy by the
+release. The instances do not send logs to Sentry.
 
 The browser reports to the same project as the server. `SentryHelper`
-writes the DSN into meta tags when `SENTRY_DSN` is set, and
-`app/javascript/app/sentry.js` starts the Sentry browser SDK from the tags.
-The browser reports:
+writes the DSN, the environment, the release and the two tags into meta tags
+when `SENTRY_DSN` is set, and `app/javascript/app/sentry.js` starts the
+Sentry browser SDK from the meta tags. The browser of the user sends the
+events directly to the Sentry server, thus the server must accept requests
+from the public network. The browser reports:
 
 - unhandled JS errors and promise rejections,
 - a turbo-frame response without the requested frame (the page shows
@@ -330,10 +344,6 @@ renders the form again and is not an error. The `rescue_from` redirects of
 event. In a turbo-frame request such a redirect shows "Content missing",
 and then the browser reports the frame-missing event with the frame id and
 the URL.
-
-Upgrade with `docker compose -p glitchtip -f docker-compose-glitchtip.yml pull`,
-then the `up -d` command. The data lives in the volumes `glitchtip_pg-data`
-and `glitchtip_uploads`. The retention is 90 days (`GLITCHTIP_RETENTION_DAYS`).
 
 ## Mail of the instances
 
@@ -360,21 +370,6 @@ docker exec mp-multitenancy-pl-web-1 bin/rails runner \
   'ApplicationMailer.new.mail(to: "test@example.com", subject: "test", body: "test").deliver'
 ```
 
-GlitchTip sends the alert mails through the same server. Set the two
-variables in `glitchtip.env`, then run the `up -d` command of the error
-tracking section again. Percent-encode the `@` of the password as `%40`:
-
-```
-EMAIL_URL=smtp://marketplace:marketplace%40DOMAIN@DOMAIN:3025
-DEFAULT_FROM_EMAIL=glitchtip@DOMAIN
-```
-
-Test from the GlitchTip web container:
-
-```sh
-docker exec glitchtip-web-1 ./manage.py sendtestemail test@example.com
-```
-
 ## Logs across deploys
 
 A deploy recreates the containers, and Docker removes the log of a removed
@@ -397,21 +392,60 @@ journalctl CONTAINER_NAME=mp-multitenancy-pl-worker-1 --since "2 days ago" -o ca
 ## Local deploy
 
 `deploy-local.sh` deploys one variant and, for pl and marketplace, its hub on
-a developer machine. The script uses the same compose files, builds the
-images from the working tree and sets localhost URLs. The script does not
-update the checkout, takes no lock and writes no state file. The header of
-the script describes the layout under `tmp/local-deploy`, the env files that
-the script writes on the first run and the ports: the slot of the variant
-gives the instance port 30NN, the hub port 32NN, the transform API port 81NN
-and the Solr port 89NN. On an arm64 host the script adds
-`docker-compose-local-arm64.yml`, which replaces the Elasticsearch image with
-the arm64 image of the development setup.
+a developer machine. The script uses the same compose files and sets
+localhost URLs. The script does not update the checkout, takes no lock and
+writes no state file. The header of the script describes the layout under
+`tmp/local-deploy`, the env files that the script writes on the first run
+and the ports: the slot of the variant gives the instance port 30NN, the hub
+port 32NN, the transform API port 81NN and the Solr port 89NN. On an arm64
+host the script adds `docker-compose-local-arm64.yml`, which replaces the
+Elasticsearch image with the arm64 image of the development setup.
+
+By default the instance runs the development environment on the working
+tree: `docker-compose-local-dev.yml` mounts the tree into the containers,
+builds only the deps stage of the repository Dockerfile, and Rails reloads a
+code change on the next request. The assets service of the override runs the
+js and css watchers of Procfile.dev. `deploy-local.sh restart <variant>`
+applies a change of Gemfile, package.json or an initializer: the containers
+install the dependencies at each start. With `--production` the instance
+runs the production images of the staging deploy, built from the working
+tree. The hub always runs its production images, built from the hub
+checkouts.
+
+The first start of the development environment installs the development gems
+and node modules into the named volumes, which takes several minutes; the
+next starts are fast. `deploy-local.sh logs <variant>` follows the instance
+logs and `logs --no-instance <variant>` the hub logs. The mode supplies the
+compose files and their variables, thus the services always resolve; a plain
+`docker compose -p mp-local-<variant> logs -f` also works while the
+containers run, but does not resolve the services of a stopped project.
+
+Without a flag, one run sets up everything of one variant at once: the
+instance, the hub and the seed of the database and of Solr. The first run
+with the transform services starts the first full load of Solr, which takes
+a long time; watch the progress in the transform-worker log. The flags deploy
+the two applications separately:
+
+- `--no-hub` deploys the instance only.
+- `--no-instance` deploys the hub only. The full load of Solr needs the
+  running instance.
+- `--no-transform` deploys the hub without the transform services, as on
+  staging, and without a seed. Use the flag after the first full load;
+  `seed <variant>` starts the services again.
+
+The flags also limit `down` to one application.
 
 ```sh
-./lib/versions/deploy-local.sh pl                   # pl instance and pl hub
+./lib/versions/deploy-local.sh pl                   # everything of pl at once
+./lib/versions/deploy-local.sh restart pl           # apply a Gemfile or initializer change
+./lib/versions/deploy-local.sh --production pl      # the staging images, built from the tree
 ./lib/versions/deploy-local.sh --no-hub whitelabel  # instance only
+./lib/versions/deploy-local.sh --no-instance pl     # hub only
+./lib/versions/deploy-local.sh --no-transform pl    # without the transform services
 ./lib/versions/deploy-local.sh seed pl              # full load of Solr again
-./lib/versions/deploy-local.sh down pl              # remove both projects
+./lib/versions/deploy-local.sh down pl              # remove both projects, keep the data
+./lib/versions/deploy-local.sh down --no-hub pl     # remove the instance only
+./lib/versions/deploy-local.sh down --volumes pl    # remove both projects and their data
 ```
 
 Without a dump at `tmp/local-deploy/seed/<variant>/mp_db.sql` the database
@@ -425,11 +459,64 @@ docker exec <postgres container> pg_dump -U mp --no-owner --no-acl mp_pl_dump \
   > tmp/local-deploy/seed/pl/mp_db.sql
 ```
 
-The full load of Solr needs `MP_API_TOKEN` in `tmp/local-deploy/hubs/<variant>.env`,
-the token of a coordinator of the local instance. The script skips the load
-while the variable is empty; `seed <variant>` starts the load later. The
-script clones the hub checkouts once and does not update them: run `git pull`
-in `tmp/local-deploy/hubs/<name>` for a newer version. The `MP VERSION` line
+An `up` keeps a database that exists and skips the seed. A `down` removes the
+containers and the images and keeps the volumes: the database, the media and
+the Solr data. Only `down --volumes` removes the volumes; the next `up` seeds
+the database and Solr again.
+
+The full load of Solr reads the marketplace API with `MP_API_TOKEN` of
+`tmp/local-deploy/hubs/<variant>.env`, the token of a coordinator of the
+local instance. Before the load the script asks the instance if it accepts the
+token. When the variable is empty or the instance rejects the token, for
+example after a `down --volumes` removed the database, the script creates the
+coordinator `local-deploy@localhost` in the instance and writes the token into
+the file. Then the script creates the transform containers again, because a
+container reads the file at its creation only. Put the token of another
+coordinator into the file to load with that account. A `seed` without a load
+ends with an error; an `up` without a load stays successful and shows the
+`seed` command. The instance and the login below do not need the token.
+
+### Log in
+
+In the development environment the containers read `.env` of this checkout,
+as `bin/dev` does. With `AUTH_MOCK=true` in `.env` the route
+`GET /users/login` signs a user in without Check-in. A new email creates the
+user with the roles of the query; a known email signs that user in:
+
+```sh
+open "http://localhost:3018/users/login?email=dev@example.org&password=x&first_name=Dev&last_name=User&roles[]=admin&roles[]=coordinator&roles[]=executive"
+```
+
+Log out through the account menu before you log in as another user: the
+route sends a signed-in user to the backoffice. Under pl each email is
+unique, thus each account needs a new email. The route does not exist with
+`--production`.
+
+The API of the instance (`/api/v1/ess/*`) accepts the token of a coordinator
+only (`X-User-Token`). A signed-in user generates or copies the own token on
+`http://localhost:30<slot>/api_docs`.
+
+The Check-in login of an instance takes the `CHECKIN_*` values of
+`marketplace-<variant>.env`, not those of `.env`: a variable that the
+container already has is not replaced by `.env`. The script writes
+placeholders (`checkin.invalid`) for marketplace and whitelabel, thus the
+Check-in login of these instances goes to a host that does not exist. pl gets
+no placeholders and reads `.env`. For a Check-in login put the client into
+`marketplace-<variant>.env`; the client must list
+`http://localhost:30<slot>/users/auth/checkin/callback` as a valid redirect
+URI. Then deploy the variant again: a restart does not read the env file.
+
+The hub code comes from the checkouts next to this repository
+(`MP_WORKSPACE=<dir>` points to another directory): `pl-discovery-hub`,
+`eosc-search-service`, `transform-service`, `eosc-pl-common` and
+`eosc-portal-common`. `tmp/local-deploy/hubs` holds symlinks to them, next to
+the hub env files. The script never updates the checkouts and builds the hub
+from their current state, local changes included. A missing checkout is an
+error; `--clone` clones it next to this repository. The deploy copies the
+commons environment (`hub/commons/<variant>`) into the commons checkout as
+untracked files, as the staging deploy does.
+
+The `MP VERSION` line
 of the page source reads `mp-local-<variant> <commit>`, with `-dirty` when
 tracked files of the working tree are changed.
 
