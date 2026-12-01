@@ -3,20 +3,20 @@
 class PagesController < ApplicationController
   helper_method :community_link
   helper_method :target_users_link
-  def about
-  end
+  def about; end
 
-  def about_projects
-  end
+  def about_projects; end
 
   def community_link(platform)
     return @search_base_url + "/search/service?q=*&fq=platforms:(%22#{platform.name}%22)" if @enable_external_search
+
     services_path(related_platforms: platform.to_param)
   end
 
   def target_users_link(target_user)
     target_link = @search_base_url + "/search/service?q=*&fq=dedicated_for:(%22#{target_user.name}%22)"
     return target_link if @enable_external_search
+
     services_path(dedicated_for: target_user.to_param)
   end
 
@@ -26,6 +26,7 @@ class PagesController < ApplicationController
 
   def target_users
     return redirect_to @search_base_url + "/search/all?q=*" if @enable_external_search
+
     @target_users = TargetUser.all.order(:name).partition { |tu| tu.name != "Other" }.flatten(1)
   end
 
@@ -36,6 +37,6 @@ class PagesController < ApplicationController
   end
 
   def landing_page
-    render layout: "clear"
+    respond_to { |format| format.html { render layout: "clear" } }
   end
 end
