@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 Please view this file on the master branch, on stable branches it's out of date.
 
+## [4.8.0](https://github.com/cyfronet-fid/marketplace/compare/v4.7.1...v4.8.0) (2026-11-30)
+
+
+### Features
+
+* [[#3696](https://github.com/cyfronet-fid/marketplace/issues/3696)] deploy deployable services through ADM instead of IM ([#3834](https://github.com/cyfronet-fid/marketplace/issues/3834)) ([118a266](https://github.com/cyfronet-fid/marketplace/commit/118a2662dfc3221b40026c553421d6b118f0f15d))
+* [[#3803](https://github.com/cyfronet-fid/marketplace/issues/3803)] pre-fill deployable service order form with TOSCA defaults ([#3829](https://github.com/cyfronet-fid/marketplace/issues/3829)) ([ab2afd8](https://github.com/cyfronet-fid/marketplace/commit/ab2afd812532c7b6dc12626219958308da5f9751))
+* [[#3846](https://github.com/cyfronet-fid/marketplace/issues/3846)] integrate Matomo statistics in place of Google Analytics ([#3855](https://github.com/cyfronet-fid/marketplace/issues/3855)) ([a472c71](https://github.com/cyfronet-fid/marketplace/commit/a472c71d89db89bb7c53dd1aa53dac86ac570df1))
+* [[#3847](https://github.com/cyfronet-fid/marketplace/issues/3847)] remove Google Analytics and the old Matomo integration ([#3852](https://github.com/cyfronet-fid/marketplace/issues/3852)) ([6f5a64d](https://github.com/cyfronet-fid/marketplace/commit/6f5a64d125c15e7d7ce49df616782d7f2b73fb0f))
+* [[#3853](https://github.com/cyfronet-fid/marketplace/issues/3853)] publish the API as one OpenAPI document ([#3867](https://github.com/cyfronet-fid/marketplace/issues/3867)) ([b82497d](https://github.com/cyfronet-fid/marketplace/commit/b82497d505f0ef44b64f105fc0d0d6f326648f55))
+* [[#3872](https://github.com/cyfronet-fid/marketplace/issues/3872)] count Orders as usage_counts_downloads and Opinions from their rows ([#3874](https://github.com/cyfronet-fid/marketplace/issues/3874)) ([00366d8](https://github.com/cyfronet-fid/marketplace/commit/00366d8c04c46234db673a0bcf490cbd11138a3a))
+* [[#3881](https://github.com/cyfronet-fid/marketplace/issues/3881)] serve Service statistics to the Resource Catalogue by PID ([#3883](https://github.com/cyfronet-fid/marketplace/issues/3883)) ([16b649a](https://github.com/cyfronet-fid/marketplace/commit/16b649a34c2c02cece0c3bfb7009622d8f62f115))
+* add MARKETPLACE_VARIANT support for repo consolidation ([#3760](https://github.com/cyfronet-fid/marketplace/issues/3760)) ([74b36da](https://github.com/cyfronet-fid/marketplace/commit/74b36da40e8240e83b5123676de375c76f86a96c))
+* **backoffice:** [[#3832](https://github.com/cyfronet-fid/marketplace/issues/3832)] share the pl code of the eosc.pl differences ([#3856](https://github.com/cyfronet-fid/marketplace/issues/3856)) ([aeb2e99](https://github.com/cyfronet-fid/marketplace/commit/aeb2e9910bfe0b173c63c70b4cfb6883f458999b))
+* **deploy:** seed empty databases and add dictionary extraction script ([#3845](https://github.com/cyfronet-fid/marketplace/issues/3845)) ([36362ca](https://github.com/cyfronet-fid/marketplace/commit/36362ca6ba1a277aa0be38085d7dc557ea9c8b03))
+* **logging:** [[#3882](https://github.com/cyfronet-fid/marketplace/issues/3882)] write production logs as JSON with OpenTelemetry field names ([#3885](https://github.com/cyfronet-fid/marketplace/issues/3885)) ([1316022](https://github.com/cyfronet-fid/marketplace/commit/1316022f764db2f1c6662b786f467b5545b418ca))
+* release monorepo, adm ([6e553f8](https://github.com/cyfronet-fid/marketplace/commit/6e553f864deee531e10546370bc971bcd9c4a32b))
+* **sentry:** report all variants and instances to one project ([#3880](https://github.com/cyfronet-fid/marketplace/issues/3880)) ([19251ff](https://github.com/cyfronet-fid/marketplace/commit/19251ff81bd0070ae5eb17fb909950a9001c3fcd))
+
+
+### Bug Fixes
+
+* [[#3800](https://github.com/cyfronet-fid/marketplace/issues/3800)] align creators box with figma design ([#3844](https://github.com/cyfronet-fid/marketplace/issues/3844)) ([fe7dd51](https://github.com/cyfronet-fid/marketplace/commit/fe7dd512b09d9d617be7e14a521eb1764abe1c9b))
+* [[#3807](https://github.com/cyfronet-fid/marketplace/issues/3807)] remove JupyterHub hardcoding from deployments ([#3823](https://github.com/cyfronet-fid/marketplace/issues/3823)) ([57ccb6a](https://github.com/cyfronet-fid/marketplace/commit/57ccb6ab171d6bf97fc43a8df04ad39f6da3ae67))
+* [[#3857](https://github.com/cyfronet-fid/marketplace/issues/3857)] send a user who selects an offer to the offer configuration ([#3862](https://github.com/cyfronet-fid/marketplace/issues/3862)) ([6808720](https://github.com/cyfronet-fid/marketplace/commit/6808720acf0ad6bf977e15b0586590f8c0e35d4e))
+* **backoffice:** [[#3832](https://github.com/cyfronet-fid/marketplace/issues/3832)] save the copy of an offer as a draft ([#3868](https://github.com/cyfronet-fid/marketplace/issues/3868)) ([f6716a6](https://github.com/cyfronet-fid/marketplace/commit/f6716a66c236f961dbb3ed36872563eeb3a4849c))
+* **logging:** [[#3882](https://github.com/cyfronet-fid/marketplace/issues/3882)] write OmniAuth log entries through the application logger ([#3890](https://github.com/cyfronet-fid/marketplace/issues/3890)) ([56ed685](https://github.com/cyfronet-fid/marketplace/commit/56ed685dd16742c3427516fadf431dd58405d6e4))
+* repair pl variant spec and Brakeman failures after [#3760](https://github.com/cyfronet-fid/marketplace/issues/3760) ([#3833](https://github.com/cyfronet-fid/marketplace/issues/3833)) ([76a97f1](https://github.com/cyfronet-fid/marketplace/commit/76a97f1c1c85e949a5eb9b6df34caea4a3ede75d))
+* resolve duplicate pids in the pid migrations instead of an abort ([#3838](https://github.com/cyfronet-fid/marketplace/issues/3838)) ([971d5b9](https://github.com/cyfronet-fid/marketplace/commit/971d5b98ea0b1ff64991e07da9e7cc30b1ca9407))
+* select the events of an OMS by the type of the eventable ([#3863](https://github.com/cyfronet-fid/marketplace/issues/3863)) ([c801a34](https://github.com/cyfronet-fid/marketplace/commit/c801a346869946158fb3f59bad0374df96217b0b))
+* show project services without a resource organisation ([#3861](https://github.com/cyfronet-fid/marketplace/issues/3861)) ([65a037d](https://github.com/cyfronet-fid/marketplace/commit/65a037d4b3e1d0d169be1728ba9866730762ff8e))
+* skip the reCAPTCHA verification when the widget is off ([#3836](https://github.com/cyfronet-fid/marketplace/issues/3836)) ([b8b0581](https://github.com/cyfronet-fid/marketplace/commit/b8b0581aa2c0f281814b6d8effc076b7a203c1a4))
+
 ## [4.7.1](https://github.com/cyfronet-fid/marketplace/compare/v4.7.0...v4.7.1) (2026-10-01)
 
 
