@@ -13,4 +13,4 @@ The full list of changes is in [CHANGELOG.md](../../CHANGELOG.md).
 
 | Version | Action required | Summary |
 | --- | --- | --- |
-| [4.8.0](4.8.0.md) | Yes | New image name for the whitelabel Marketplace, Ruby security update, database migrations, whitelabel frontend inside the image, Matomo statistics, JSON logs |
+| [4.8.0](4.8.0.md) | Yes | New image name with the same method of deployment, federated search fixes, Ruby security update, optional Matomo statistics, optional Sentry, whitelabel frontend inside the image |
