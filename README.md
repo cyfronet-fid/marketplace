@@ -540,13 +540,29 @@ When the JIRA registration fails, the order is not approved.
 Auto-approval is demo behaviour. Never list real Offers in
 `ACCOUNTING_OFFER_IDS`: for them, approval is the provider's decision.
 
+To emulate the demo provider, run `bin/rails accounting:emulate_usage`. For
+each approved order of an Offer in `ACCOUNTING_OFFER_IDS`, the task posts one
+synthetic CPU-hours Metric to the shared Accounting Installation. The Metric
+covers the last whole hour and is tagged with the Order ID,
+`"{project_id}-{iid}"`. Its value is 1 to 10% of the order's "CPU hours"
+property, so ten runs stay below the ordered CPU hours. The task prints the
+Order IDs it sent and skips orders without "CPU hours". It is demo tooling:
+it is not scheduled, and it goes once a real provider reports usage.
+
 | Variable | Description | Default | Required |
 | --- | --- | --- | --- |
 | `ACCOUNTING_ENABLED` | Set to `true` to turn the integration on | `false` | No |
 | `ACCOUNTING_OFFER_IDS` | Offer IDs, as the backoffice shows them, separated by commas, for example `12,34`. Orders for these Offers are approved automatically | - | No |
+| `ACCOUNTING_API_URL` | The Accounting API, for example `https://api.devel.acc.argo.grnet.gr` | - | When enabled |
+| `ACCOUNTING_TOKEN_URL` | The token endpoint of the EOSC Core Proxy realm that Accounting accepts | - | When enabled |
+| `ACCOUNTING_CLIENT_ID`, `ACCOUNTING_CLIENT_SECRET` | The Marketplace's service account in that realm (client-credentials grant) | - | When enabled |
+| `ACCOUNTING_PROJECT_ID` | The Accounting Project, `beyond` for the MVP | - | When enabled |
+| `ACCOUNTING_INSTALLATION_ID` | The Installation shared by all accounted orders, from GRNET | - | When enabled |
+| `ACCOUNTING_METRIC_DEFINITION_ID` | The ID of the `hpc.cpu_consumption` Metric Definition, from GRNET | - | When enabled |
 
-When `ACCOUNTING_ENABLED` is `true` and an `ACCOUNTING_OFFER_IDS` entry is
-not an Offer ID, the application refuses to boot and names the entry. Only
+When `ACCOUNTING_ENABLED` is `true` and a setting is missing, a URL is not an
+absolute http(s) URL, or an `ACCOUNTING_OFFER_IDS` entry is not an Offer ID,
+the application refuses to boot and names the variable. Only
 `Accounting::Configuration` (`lib/accounting/configuration.rb`) reads these
 variables. Tests never turn Accounting on by accident: `.env.test` sets
 `ACCOUNTING_ENABLED=false`, also over a `.env` that turns it on.
