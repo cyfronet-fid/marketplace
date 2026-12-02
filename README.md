@@ -524,6 +524,33 @@ no Matomo cookies. To read the Views back without waiting for the night, run
 `bin/rails runner "Matomo::SyncViewsJob.perform_now"`. Tests never need this Matomo: `.env.test` sets
 `MP_MATOMO_ENABLED=false`, also over a `.env` that turns it on.
 
+## Accounting
+
+The integration with the EOSC Accounting System is an MVP
+(ADR-0008 in the architecture documentation). It is off by default in every
+Rails environment; with it off, orders behave as without the integration.
+
+With `ACCOUNTING_ENABLED=true`, an order for an Offer listed in
+`ACCOUNTING_OFFER_IDS` is approved without the provider acting on it. The
+order is created and registered in JIRA as usual. Once the registration
+succeeds, `ProjectItem::AutoApprove` moves it from `registered` to
+`approved`, so the user gets the usual approval e-mail and status message.
+When the JIRA registration fails, the order is not approved.
+
+Auto-approval is demo behaviour. Never list real Offers in
+`ACCOUNTING_OFFER_IDS`: for them, approval is the provider's decision.
+
+| Variable | Description | Default | Required |
+| --- | --- | --- | --- |
+| `ACCOUNTING_ENABLED` | Set to `true` to turn the integration on | `false` | No |
+| `ACCOUNTING_OFFER_IDS` | Offer IDs, as the backoffice shows them, separated by commas, for example `12,34`. Orders for these Offers are approved automatically | - | No |
+
+When `ACCOUNTING_ENABLED` is `true` and an `ACCOUNTING_OFFER_IDS` entry is
+not an Offer ID, the application refuses to boot and names the entry. Only
+`Accounting::Configuration` (`lib/accounting/configuration.rb`) reads these
+variables. Tests never turn Accounting on by accident: `.env.test` sets
+`ACCOUNTING_ENABLED=false`, also over a `.env` that turns it on.
+
 ## Environmental variables
 
 This project can be customized via numerous environmental variables.
@@ -554,6 +581,8 @@ We are currently using the following ENV variables:
   [ADM deployments section](#adm-deployments)
 - ENV variables connected to the Matomo integration are described in the
   [Matomo section](#matomo)
+- ENV variables connected to the Accounting integration are described in the
+  [Accounting section](#accounting)
 - `ROOT_URL` (Optional) - root application URL (default
   `http://localhost:#{ENV["PORT"] || 3000}` (when foreman is used to start
   application 5000 ENV variable is set)
