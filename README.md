@@ -422,6 +422,9 @@ Sidekiq job. A log entry written in a span has the fields `trace_id` and
   traces.
 - The service name of the spans is `web` or `worker`, the same as in the log
   entries. `OTEL_SERVICE_NAME` does not change the name.
+- The spans do not have the query of the request URL
+  (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
+- The exporter is always OTLP. `OTEL_TRACES_EXPORTER` has no effect.
 
 The application does not send logs or metrics with OTLP.
 
