@@ -142,9 +142,19 @@ gem "sentry-sidekiq", "~> 5.28"
 
 # Structured logs in production (lib/otel_logging). lograge writes one
 # entry for each request. opentelemetry-api gives the trace context of an
-# entry; the tracing SDK is not installed.
+# entry.
 gem "lograge", "~> 0.16"
 gem "opentelemetry-api", "~> 1.11"
+
+# Traces over OTLP (lib/otel_logging/tracing.rb). Loaded only when
+# OTEL_EXPORTER_OTLP_ENDPOINT is set, hence require: false. Logs stay on stdout.
+gem "opentelemetry-exporter-otlp", require: false
+gem "opentelemetry-instrumentation-net_http", require: false
+gem "opentelemetry-instrumentation-pg", require: false
+gem "opentelemetry-instrumentation-rails", require: false
+gem "opentelemetry-instrumentation-redis", require: false
+gem "opentelemetry-instrumentation-sidekiq", require: false
+gem "opentelemetry-sdk", require: false
 
 gem "faraday", "~> 1.10"
 gem "faraday_middleware"
