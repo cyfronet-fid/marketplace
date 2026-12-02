@@ -17,6 +17,6 @@ class ProjectItem::RegisterJob < ApplicationJob
   end
 
   def perform(project_item, message = nil)
-    ProjectItem::Register.new(project_item, message).call
+    ProjectItem::Register.new(project_item, message).call && ProjectItem::AutoApprove.new(project_item).call
   end
 end
