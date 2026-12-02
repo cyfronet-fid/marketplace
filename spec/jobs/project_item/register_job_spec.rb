@@ -25,26 +25,37 @@ RSpec.describe ProjectItem::RegisterJob, :backend do
     end
   end
 
-  context "with Accounting enabled for the ordered Offer" do
+  context "with Accounting listing the ordered Offer" do
     let(:offer) { create(:offer) }
     let(:project_item) { create(:project_item, project: project, offer: offer) }
     let(:jira_client) { instance_double(Jira::Client) }
-    let(:accounting) do
-      Accounting::Configuration.new("ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s)
-    end
+    let(:accounting_env) { { "ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s } }
 
     before do
-      allow(Mp::Application.config).to receive(:accounting).and_return(accounting)
+      allow(Mp::Application.config).to receive(:accounting).and_return(Accounting::Configuration.new(accounting_env))
       allow(Jira::Client).to receive(:new).and_return(jira_client)
+      allow(jira_client).to receive(:create_service_issue).with(project_item)
+                                                          .and_return(instance_double(JIRA::Resource::Issue, id: 1))
     end
 
     it "approves the order after JIRA registration" do
-      issue = instance_double(JIRA::Resource::Issue, id: 1)
-      allow(jira_client).to receive(:create_service_issue).with(project_item).and_return(issue)
-
       described_class.perform_now(project_item)
 
       expect(project_item.reload).to have_attributes(status_type: "approved", issue_status: "jira_active")
+    end
+
+    it "sends the approval e-mail" do
+      expect { described_class.perform_now(project_item) }.to have_enqueued_mail(ProjectItemMailer, :approved)
+    end
+
+    context "with Accounting disabled" do
+      let(:accounting_env) { super().merge("ACCOUNTING_ENABLED" => "false") }
+
+      it "leaves the order registered after JIRA registration" do
+        described_class.perform_now(project_item)
+
+        expect(project_item.reload).to have_attributes(status_type: "registered", issue_status: "jira_active")
+      end
     end
 
     it "doesn't approve the order when JIRA registration fails", :aggregate_failures do

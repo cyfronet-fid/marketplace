@@ -7,9 +7,8 @@ RSpec.describe ProjectItem::AutoApprove, :backend do
 
   let(:offer) { create(:offer) }
   let(:project_item) { create(:project_item, offer: offer, status: "registered", status_type: :registered) }
-  let(:configuration) do
-    Accounting::Configuration.new("ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s)
-  end
+  let(:configuration) { Accounting::Configuration.new(env) }
+  let(:env) { { "ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s } }
 
   context "with a registered order for a listed Offer" do
     it "approves the order" do
@@ -30,9 +29,7 @@ RSpec.describe ProjectItem::AutoApprove, :backend do
   end
 
   context "with a registered order for an unlisted Offer" do
-    let(:configuration) do
-      Accounting::Configuration.new("ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => (offer.id + 1).to_s)
-    end
+    let(:env) { super().merge("ACCOUNTING_OFFER_IDS" => (offer.id + 1).to_s) }
 
     it "leaves the order registered" do
       auto_approve.call
@@ -46,9 +43,7 @@ RSpec.describe ProjectItem::AutoApprove, :backend do
   end
 
   context "with Accounting disabled" do
-    let(:configuration) do
-      Accounting::Configuration.new("ACCOUNTING_ENABLED" => "false", "ACCOUNTING_OFFER_IDS" => offer.id.to_s)
-    end
+    let(:env) { super().merge("ACCOUNTING_ENABLED" => "false") }
 
     it "leaves an order for a listed Offer registered" do
       auto_approve.call
