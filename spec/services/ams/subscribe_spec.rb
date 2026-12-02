@@ -46,7 +46,6 @@ RSpec.describe Ams::Subscribe do
 
     context "when logging message counts" do
       let(:raw_message) { { "ackId" => "ack-1", "message" => { "data" => "encoded" } } }
-      let(:logger) { instance_spy(ActiveSupport::Logger) }
 
       before do
         stub_request(:post, pull_url).to_return(
@@ -56,17 +55,17 @@ RSpec.describe Ams::Subscribe do
 
         allow(Ams::DecodeMessage).to receive(:call).and_return({})
         allow(Ams::ProcessMessage).to receive(:call).and_return(true)
-        allow(Rails.logger).to receive(:tagged).with("AMS").and_return(logger)
+        allow(Rails.logger).to receive(:info)
       end
 
       it "logs the number of messages found on the subscription" do
         subscribe
-        expect(logger).to have_received(:info).with("Found 1 messages on #{subscription_name}")
+        expect(Rails.logger).to have_received(:info).with("Found 1 messages on #{subscription_name}")
       end
 
       it "logs the number of messages processed from the subscription" do
         subscribe
-        expect(logger).to have_received(:info).with("Processed 1 messages from #{subscription_name}")
+        expect(Rails.logger).to have_received(:info).with("Processed 1 messages from #{subscription_name}")
       end
     end
 

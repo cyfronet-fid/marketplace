@@ -80,10 +80,9 @@ RSpec.describe Ams::ProcessMessage do
 
   context "when no job is registered for the resource/action pair" do
     let(:message) { { "data" => { "id" => "123" } } }
-    let(:logger) { instance_spy(ActiveSupport::Logger) }
 
     before do
-      allow(Rails.logger).to receive(:tagged).with("AMS").and_return(logger)
+      allow(Rails.logger).to receive(:warn)
     end
 
     context "when the resource is unknown" do
@@ -91,7 +90,7 @@ RSpec.describe Ams::ProcessMessage do
 
       it "logs a warning" do
         call
-        expect(logger).to have_received(:warn).with("Unsupported 'create' for resource 'infra_service'")
+        expect(Rails.logger).to have_received(:warn).with("Unsupported 'create' for resource 'infra_service'")
       end
     end
 
@@ -100,7 +99,7 @@ RSpec.describe Ams::ProcessMessage do
 
       it "logs a warning" do
         call
-        expect(logger).to have_received(:warn).with("Unsupported 'delete' for resource 'catalogue'")
+        expect(Rails.logger).to have_received(:warn).with("Unsupported 'delete' for resource 'catalogue'")
       end
     end
   end

@@ -93,15 +93,13 @@ RSpec.describe "Services::ChooseOffersController functionality", type: :request 
       let(:check_vo_membership_result) { Checkin::CheckVoMembership::CheckResult.new(status: :something_new) }
 
       before do
-        allow(Rails.logger).to receive(:tagged).and_call_original
-        allow(Rails.logger).to receive(:tagged).with("CHECKIN").and_return(instance_spy(ActiveSupport::Logger))
+        allow(Rails.logger).to receive(:warn)
       end
 
       it "logs a warning" do
         get deployable_service_choose_offer_path(service_resource)
 
-        expect(Rails.logger.tagged("CHECKIN"))
-          .to have_received(:warn).with("Unhandled VO membership status: :something_new")
+        expect(Rails.logger).to have_received(:warn).with("Unhandled VO membership status: :something_new")
       end
 
       it "proceeds to the requested action" do
