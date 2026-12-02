@@ -57,30 +57,35 @@ end
 
 require "sentry-ruby"
 
-before_fork do
-  require "puma_worker_killer"
+# The hook is necessary only when PUMA_KILLER_ENABLE is set. Without workers
+# Puma does not run the hook and writes a warning as a text line, not as a log
+# entry.
+if ENV.key?("PUMA_KILLER_ENABLE")
+  before_fork do
+    require "puma_worker_killer"
 
-  PumaWorkerKiller.config do |config|
-    config.ram = ENV.fetch("PUMA_KILLER_MACHINE_RAM_MB", 7168).to_i
-    config.frequency = ENV.fetch("PUMA_KILLER_CHECK_FREQ", 10).to_i
-    config.percent_usage = ENV.fetch("PUMA_KILLER_RAM_UTILIZATION_PERCENT", 0.07).to_f
+    PumaWorkerKiller.config do |config|
+      config.ram = ENV.fetch("PUMA_KILLER_MACHINE_RAM_MB", 7168).to_i
+      config.frequency = ENV.fetch("PUMA_KILLER_CHECK_FREQ", 10).to_i
+      config.percent_usage = ENV.fetch("PUMA_KILLER_RAM_UTILIZATION_PERCENT", 0.07).to_f
 
-    # Prevent logging puma killer info about RAM consumption
-    config.reaper_status_logs = false
+      # Prevent logging puma killer info about RAM consumption
+      config.reaper_status_logs = false
 
-    # Prevent killing all puma workers, kill only largest one a time
-    config.rolling_restart_frequency = false
+      # Prevent killing all puma workers, kill only largest one a time
+      config.rolling_restart_frequency = false
 
-    config.pre_term = lambda { |worker|
-      Sentry.capture_message(
-        "Puma worker #{worker.instance_variable_get("@index")} " \
-        "(pid: #{worker.instance_variable_get("@pid")}) " \
-        "#{worker.instance_variable_get("@stage")}, " \
-        "phase: #{worker.instance_variable_get("@phase")} " \
-        "will be terminated"
-      )
-    }
+      config.pre_term = lambda { |worker|
+        Sentry.capture_message(
+          "Puma worker #{worker.instance_variable_get("@index")} " \
+          "(pid: #{worker.instance_variable_get("@pid")}) " \
+          "#{worker.instance_variable_get("@stage")}, " \
+          "phase: #{worker.instance_variable_get("@phase")} " \
+          "will be terminated"
+        )
+      }
+    end
+
+    PumaWorkerKiller.start
   end
-
-  PumaWorkerKiller.start if ENV.fetch("PUMA_KILLER_ENABLE", false)
 end

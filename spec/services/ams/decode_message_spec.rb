@@ -26,10 +26,9 @@ RSpec.describe Ams::DecodeMessage do
 
     context "when the decoded value is not valid JSON" do
       let(:message) { { "data" => Base64.strict_encode64("not json") } }
-      let(:logger) { instance_spy(ActiveSupport::Logger) }
 
       before do
-        allow(Rails.logger).to receive(:tagged).with("AMS").and_return(logger)
+        allow(Rails.logger).to receive(:error)
       end
 
       it "returns the original message unchanged" do
@@ -39,7 +38,7 @@ RSpec.describe Ams::DecodeMessage do
       it "logs the failure" do
         decode_message
 
-        expect(logger).to have_received(:error).with(/Failed to decode AMS message/)
+        expect(Rails.logger).to have_received(:error).with(/Failed to decode AMS message/)
       end
     end
 

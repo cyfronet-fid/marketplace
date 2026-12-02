@@ -182,13 +182,11 @@ RSpec.describe Checkin::CheckVoMembership, type: :service do
   end
 
   context "when the client raises a Faraday error" do
-    let(:logger) { instance_spy(ActiveSupport::Logger) }
-
     before do
       allow(client).to receive(:refresh_token).with(refresh_token).and_raise(
         Faraday::ConnectionFailed.new("connection failed")
       )
-      allow(Rails.logger).to receive(:tagged).with("CHECKIN").and_return(logger)
+      allow(Rails.logger).to receive(:warn)
     end
 
     it "returns a verification_failed status" do
@@ -197,7 +195,7 @@ RSpec.describe Checkin::CheckVoMembership, type: :service do
 
     it "logs the failure" do
       result
-      expect(logger).to have_received(:warn).with("Membership check failed: connection failed")
+      expect(Rails.logger).to have_received(:warn).with("Membership check failed: connection failed")
     end
   end
 

@@ -401,6 +401,33 @@ project. Each event has the tag `variant` (the value of
 `MARKETPLACE_VARIANT`) and the tag `instance` (the host of `ROOT_URL`). The
 application does not send logs to Sentry.
 
+## Logs and traces
+
+In the production environment each log entry is one JSON object on one line.
+The field names follow OpenTelemetry (`lib/otel_logging`). With
+`RAILS_LOG_TO_STDOUT` set, the entries go to the output of the process. The
+Docker image sets the variable. Without the variable, the entries go to
+`log/production.log`.
+
+Tracing is on in every environment that sets the
+[env variable](#environmental-variables) `OTEL_EXPORTER_OTLP_ENDPOINT` with
+the address of an OTLP collector. A local run keeps the variable unset. The
+application sends one span for each HTTP request and one span for each
+Sidekiq job. A log entry written in a span has the fields `trace_id` and
+`span_id`.
+
+- `OTEL_EXPORTER_OTLP_PROTOCOL` must be `http/protobuf` or unset.
+- `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` set the share of the
+  traces that the application sends. By default the application sends all
+  traces.
+- The service name of the spans is `web` or `worker`, the same as in the log
+  entries. `OTEL_SERVICE_NAME` does not change the name.
+- The spans do not have the query of the request URL
+  (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
+- The exporter is always OTLP. `OTEL_TRACES_EXPORTER` has no effect.
+
+The application does not send logs or metrics with OTLP.
+
 ## Matomo
 
 Every variant can send statistics to a Matomo site of its own. Matomo is off
