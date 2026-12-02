@@ -26,10 +26,12 @@ RSpec.describe ProjectItem::RegisterJob, :backend do
   end
 
   context "with Accounting listing the ordered Offer" do
+    include_context "with Accounting settings"
+
     let(:offer) { create(:offer) }
     let(:project_item) { create(:project_item, project: project, offer: offer) }
     let(:jira_client) { instance_double(Jira::Client) }
-    let(:accounting_env) { { "ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s } }
+    let(:accounted_offer_ids) { offer.id.to_s }
 
     before do
       allow(Mp::Application.config).to receive(:accounting).and_return(Accounting::Configuration.new(accounting_env))
@@ -49,7 +51,7 @@ RSpec.describe ProjectItem::RegisterJob, :backend do
     end
 
     context "with Accounting disabled" do
-      let(:accounting_env) { super().merge("ACCOUNTING_ENABLED" => "false") }
+      before { allow(Mp::Application.config).to receive(:accounting).and_return(Accounting::Configuration.new({})) }
 
       it "leaves the order registered after JIRA registration" do
         described_class.perform_now(project_item)

@@ -5,10 +5,12 @@ require "rails_helper"
 RSpec.describe ProjectItem::AutoApprove, :backend do
   subject(:auto_approve) { described_class.new(project_item, configuration: configuration) }
 
+  include_context "with Accounting settings"
+
   let(:offer) { create(:offer) }
   let(:project_item) { create(:project_item, offer: offer, status: "registered", status_type: :registered) }
-  let(:configuration) { Accounting::Configuration.new(env) }
-  let(:env) { { "ACCOUNTING_ENABLED" => "true", "ACCOUNTING_OFFER_IDS" => offer.id.to_s } }
+  let(:configuration) { Accounting::Configuration.new(accounting_env) }
+  let(:accounted_offer_ids) { offer.id.to_s }
 
   context "with a registered order for a listed Offer" do
     it "approves the order" do
@@ -29,7 +31,7 @@ RSpec.describe ProjectItem::AutoApprove, :backend do
   end
 
   context "with a registered order for an unlisted Offer" do
-    let(:env) { super().merge("ACCOUNTING_OFFER_IDS" => (offer.id + 1).to_s) }
+    let(:accounted_offer_ids) { (offer.id + 1).to_s }
 
     it "leaves the order registered" do
       auto_approve.call
@@ -43,7 +45,7 @@ RSpec.describe ProjectItem::AutoApprove, :backend do
   end
 
   context "with Accounting disabled" do
-    let(:env) { super().merge("ACCOUNTING_ENABLED" => "false") }
+    let(:accounting_env) { super().merge("ACCOUNTING_ENABLED" => "false") }
 
     it "leaves an order for a listed Offer registered" do
       auto_approve.call
