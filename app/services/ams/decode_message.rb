@@ -16,7 +16,9 @@ module Ams
 
       message_copy
     rescue JSON::ParserError => e
-      Rails.logger.error("Failed to decode AMS message: #{e.message}")
+      Rails.logger.error(
+        { "event_name" => "ams.message.decode_failed", "body" => "Failed to decode AMS message: #{e.message}" }
+      )
 
       message
     end

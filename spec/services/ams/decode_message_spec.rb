@@ -38,7 +38,9 @@ RSpec.describe Ams::DecodeMessage do
       it "logs the failure" do
         decode_message
 
-        expect(Rails.logger).to have_received(:error).with(/Failed to decode AMS message/)
+        expect(Rails.logger).to have_received(:error).with(
+          { "event_name" => "ams.message.decode_failed", "body" => /Failed to decode AMS message/ }
+        )
       end
     end
 
