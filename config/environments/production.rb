@@ -11,6 +11,7 @@ require "active_support/core_ext/integer/time"
   request_context_middleware
   job_context
   request_entry
+  active_span
 ].each { |file| require_relative "../../lib/otel_logging/#{file}" }
 
 Rails.application.configure do
@@ -64,7 +65,9 @@ Rails.application.configure do
 
   # Include generic and useful information about system operation, but avoid logging too much
   # information to avoid inadvertent exposure of personally identifiable information (PII).
-  config.log_level = :info
+  # RAILS_LOG_LEVEL changes the level without a new image. At the debug level
+  # the entries have the SQL statements with their values.
+  config.log_level = ENV["RAILS_LOG_LEVEL"].presence || "info"
 
   # Use a different cache store in production.
   # config.cache_store = :mem_cache_store
@@ -120,12 +123,17 @@ Rails.application.configure do
   # from a gem shows the middleware as the only application line.
   Rails.backtrace_cleaner.add_silencer { |line| line.include?("lib/otel_logging/") }
 
-  # One entry for each HTTP request.
+  # One entry for each HTTP request. The fields from the controller go to the
+  # span of the request too: the traces and the log entries have the same
+  # user id.
   request_entry = OtelLogging::RequestEntry.new
+  active_span = OtelLogging::ActiveSpan.new
   config.lograge.enabled = true
   config.lograge.formatter = request_entry
   config.lograge.custom_options = request_entry.method(:event_fields)
-  config.lograge.custom_payload { |controller| request_entry.controller_fields(controller) }
+  config.lograge.custom_payload do |controller|
+    request_entry.controller_fields(controller).tap { |fields| active_span.add(fields) }
+  end
 
   # Sidekiq writes the same entries in the web process and in the worker. The
   # web process uses the Sidekiq logger too, for example when it connects to

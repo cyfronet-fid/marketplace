@@ -401,6 +401,11 @@ project. Each event has the tag `variant` (the value of
 `MARKETPLACE_VARIANT`) and the tag `instance` (the host of `ROOT_URL`). The
 application does not send logs to Sentry.
 
+With [tracing](#logs-and-traces) on, an event of a request or of a Sidekiq
+job has the tag `otel_trace_id`. The value is the id of the trace in Grafana
+and the value of the field `trace_id` in the log entries. The trace id that
+Sentry shows in the trace details is a different id.
+
 ## Logs and traces
 
 In the production environment each log entry is one JSON object on one line.
@@ -408,6 +413,21 @@ The field names follow OpenTelemetry (`lib/otel_logging`). With
 `RAILS_LOG_TO_STDOUT` set, the entries go to the output of the process. The
 Docker image sets the variable. Without the variable, the entries go to
 `log/production.log`.
+
+`RAILS_LOG_LEVEL` sets the level of the entries in the production
+environment (default `info`). At the `debug` level the entries have the SQL
+statements with their values, thus use the level for a short time only.
+
+An entry of the AMS subscriptions or of the Checkin membership check has the
+field `event_name`. The name stays the same when the text of the entry
+changes. The names are:
+
+- `ams.messages.found`
+- `ams.messages.processed`
+- `ams.message.decode_failed`
+- `ams.message.unsupported`
+- `checkin.membership_check.failed`
+- `checkin.membership_status.unhandled`
 
 Tracing is on in every environment that sets the
 [env variable](#environmental-variables) `OTEL_EXPORTER_OTLP_ENDPOINT` with
@@ -424,6 +444,9 @@ Sidekiq job. A log entry written in a span has the fields `trace_id` and
   entries. `OTEL_SERVICE_NAME` does not change the name.
 - The spans do not have the query of the request URL
   (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
+- In the production environment the span of a request from a signed-in user
+  has the attribute `user.id`, the same internal id as in the log entry of
+  the request.
 - The exporter is always OTLP. `OTEL_TRACES_EXPORTER` has no effect.
 
 The application does not send logs or metrics with OTLP.

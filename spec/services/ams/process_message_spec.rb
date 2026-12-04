@@ -90,7 +90,9 @@ RSpec.describe Ams::ProcessMessage do
 
       it "logs a warning" do
         call
-        expect(Rails.logger).to have_received(:warn).with("Unsupported 'create' for resource 'infra_service'")
+        expect(Rails.logger).to have_received(:warn).with(
+          { "event_name" => "ams.message.unsupported", "body" => "Unsupported 'create' for resource 'infra_service'" }
+        )
       end
     end
 
@@ -99,7 +101,9 @@ RSpec.describe Ams::ProcessMessage do
 
       it "logs a warning" do
         call
-        expect(Rails.logger).to have_received(:warn).with("Unsupported 'delete' for resource 'catalogue'")
+        expect(Rails.logger).to have_received(:warn).with(
+          { "event_name" => "ams.message.unsupported", "body" => "Unsupported 'delete' for resource 'catalogue'" }
+        )
       end
     end
   end
