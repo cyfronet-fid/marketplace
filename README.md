@@ -451,6 +451,48 @@ Sidekiq job. A log entry written in a span has the fields `trace_id` and
 
 The application does not send logs or metrics with OTLP.
 
+### Query performance
+
+The log entry of an HTTP request shows where the request uses its time:
+
+- `code.namespace` and `code.function` are the controller and the action. The
+  span of the request has the same attributes.
+- `db_duration_ms` is the time of the SQL statements.
+- `view_duration_ms` is the time of the templates.
+- `db_query_count` is the number of queries. The number includes the queries
+  that the query cache answers.
+- `db_cached_query_count` is the number of queries that the query cache
+  answers.
+
+A LogQL query gives the database time of each action:
+
+```
+sum by (code_namespace, code_function) (
+  sum_over_time({service="web"} | json | unwrap db_duration_ms [5m])
+)
+```
+
+With tracing on, each SQL statement is a span in the span of the request or
+of the job (`opentelemetry-instrumentation-pg`). A TraceQL query finds the
+slow statements and their requests:
+
+```
+{ span.db.system = "postgresql" && duration > 200ms }
+```
+
+- The attribute `db.statement` is the statement text with a placeholder in
+  the position of each value: a value can be personal data.
+- The attributes `db.response.returned_rows` and `db.response.affected_rows`
+  are the row counts.
+- The span of a prepared statement has the name `EXECUTE <database>` and no
+  table name. The instrumentation keeps the text of the 50 most recent
+  prepared statements of each connection. The span of an older prepared
+  statement has no `db.statement`.
+- A statement longer than 10000 characters has no text in the span. Tempo
+  keeps the first 2048 bytes of an attribute by default.
+- A statement outside a request and outside a job is a trace of its own, for
+  example a statement of a rake task.
+
 ## Matomo
 
 Every variant can send statistics to a Matomo site of its own. Matomo is off
