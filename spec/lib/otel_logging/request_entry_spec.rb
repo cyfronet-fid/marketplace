@@ -21,8 +21,26 @@ RSpec.describe OtelLogging::RequestEntry do
           :duration => 41.37,
           :view => 30.1,
           :db => 5.2,
-          "user.id" => 7
+          "user.id" => 7,
+          "db_query_count" => 12,
+          "db_cached_query_count" => 3
         }
+      end
+      let(:field_names) do
+        %w[
+          http.request.method
+          url.path
+          http.response.status_code
+          code.namespace
+          code.function
+          duration_ms
+          db_duration_ms
+          view_duration_ms
+          db_query_count
+          db_cached_query_count
+          user.id
+          body
+        ]
       end
 
       it "gives the method with the OpenTelemetry name" do
@@ -37,8 +55,32 @@ RSpec.describe OtelLogging::RequestEntry do
         expect(fields["http.response.status_code"]).to eq(200)
       end
 
+      it "gives the controller with the name of the span attribute" do
+        expect(fields["code.namespace"]).to eq("ServicesController")
+      end
+
+      it "gives the action with the name of the span attribute" do
+        expect(fields["code.function"]).to eq("index")
+      end
+
       it "gives the duration in milliseconds" do
         expect(fields["duration_ms"]).to eq(41.37)
+      end
+
+      it "gives the database time in milliseconds" do
+        expect(fields["db_duration_ms"]).to eq(5.2)
+      end
+
+      it "gives the view time in milliseconds" do
+        expect(fields["view_duration_ms"]).to eq(30.1)
+      end
+
+      it "gives the number of queries" do
+        expect(fields["db_query_count"]).to eq(12)
+      end
+
+      it "gives the number of queries that the query cache answers" do
+        expect(fields["db_cached_query_count"]).to eq(3)
       end
 
       it "gives the user id" do
@@ -50,9 +92,19 @@ RSpec.describe OtelLogging::RequestEntry do
       end
 
       it "gives no other lograge fields" do
-        expect(fields.keys).to match_array(
-          %w[http.request.method url.path http.response.status_code duration_ms user.id body]
-        )
+        expect(fields.keys).to match_array(field_names)
+      end
+    end
+
+    context "with the lograge data of a request without database and view time" do
+      let(:data) { { method: "GET", path: "/health_check", status: 200, duration: 1.2 } }
+
+      it "gives no database time" do
+        expect(fields).not_to have_key("db_duration_ms")
+      end
+
+      it "gives no view time" do
+        expect(fields).not_to have_key("view_duration_ms")
       end
     end
 
@@ -103,13 +155,25 @@ RSpec.describe OtelLogging::RequestEntry do
     context "with an event of a failed request" do
       let(:payload) { { exception: %w[RuntimeError boom] } }
 
-      it { is_expected.to eq("exception.type" => "RuntimeError", "exception.message" => "boom") }
+      it { is_expected.to include("exception.type" => "RuntimeError", "exception.message" => "boom") }
     end
 
     context "with an event of a request without an exception" do
       let(:payload) { { status: 200 } }
 
-      it { is_expected.to eq("exception.type" => nil, "exception.message" => nil) }
+      it { is_expected.to include("exception.type" => nil, "exception.message" => nil) }
+    end
+
+    context "with an event of a request with queries" do
+      let(:payload) { { status: 200, queries_count: 12, cached_queries_count: 3 } }
+
+      it { is_expected.to include("db_query_count" => 12, "db_cached_query_count" => 3) }
+    end
+
+    context "with an event of a request without the query counts" do
+      let(:payload) { { status: 200 } }
+
+      it { is_expected.to include("db_query_count" => nil, "db_cached_query_count" => nil) }
     end
   end
 

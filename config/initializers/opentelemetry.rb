@@ -10,6 +10,7 @@ if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
   require "opentelemetry/instrumentation/rack"
   require "opentelemetry/instrumentation/action_pack"
   require "opentelemetry/instrumentation/sidekiq"
+  require "opentelemetry/instrumentation/pg"
   require_relative "../../lib/otel_logging/resource"
   require_relative "../../lib/otel_logging/queryless_span_exporter"
 
@@ -37,5 +38,20 @@ if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
     config.use "OpenTelemetry::Instrumentation::Rack"
     config.use "OpenTelemetry::Instrumentation::ActionPack"
     config.use "OpenTelemetry::Instrumentation::Sidekiq", { span_naming: :job_class }
+    # One span for each SQL statement, in the span of the request or of the
+    # job. The statement text has a placeholder in the position of each value:
+    # a value can be personal data. A statement longer than the limit has no
+    # text in the span. The default limit of 2000 characters is too small for
+    # the statements with joins that the application makes. The row counts
+    # show if a statement is slow because of the number of rows.
+    config.use(
+      "OpenTelemetry::Instrumentation::PG",
+      {
+        db_statement: :obfuscate,
+        obfuscation_limit: 10_000,
+        db_response_returned_rows: true,
+        db_response_affected_rows: true
+      }
+    )
   end
 end

@@ -153,6 +153,7 @@ gem "opentelemetry-exporter-otlp", "~> 0.37", require: false
 gem "opentelemetry-instrumentation-rack", "~> 0.32", require: false
 gem "opentelemetry-instrumentation-action_pack", "~> 0.19", require: false
 gem "opentelemetry-instrumentation-sidekiq", "~> 0.29", require: false
+gem "opentelemetry-instrumentation-pg", "~> 0.37", require: false
 
 gem "faraday", "~> 1.10"
 gem "faraday_middleware"
