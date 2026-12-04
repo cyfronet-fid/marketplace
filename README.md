@@ -388,87 +388,26 @@ important information for users is that they have the **Administrator** and
 The numeric values are an internal mechanism for storing role combinations,
 not additional levels of access.
 
-## Sentry integration
+## Observability
 
-The Sentry integration is on in every environment that sets the
-[env variable](#environmental-variables) `SENTRY_DSN` with details how to
-connect to the Sentry server. A local run keeps `SENTRY_DSN` unset.
-Sentry environment can also be configured using `SENTRY_ENVIRONMENT`
-[env variable](#environmental-variables) (default: the Rails environment).
-`SENTRY_TRACES_SAMPLE_RATE` (default `0.01`) is the share of the requests
-stored as transactions. All variants and all instances report to one Sentry
-project. Each event has the tag `variant` (the value of
-`MARKETPLACE_VARIANT`) and the tag `instance` (the host of `ROOT_URL`). The
-application does not send logs to Sentry.
+The [Observability manual](./docs/observability.md) describes the log
+entries, the traces, the query performance and the error tracking, and the
+setup of an instance.
 
-## Logs and traces
+| Signal | Turned on by |
+| --- | --- |
+| Log entries, one JSON object for each entry | `RAILS_ENV=production` |
+| Traces to an OTLP collector | `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| Errors to a Sentry server | `SENTRY_DSN` |
 
-In the production environment each log entry is one JSON object on one line.
-The field names follow OpenTelemetry (`lib/otel_logging`). With
-`RAILS_LOG_TO_STDOUT` set, the entries go to the output of the process. The
-Docker image sets the variable. Without the variable, the entries go to
-`log/production.log`.
+A local run keeps `OTEL_EXPORTER_OTLP_ENDPOINT` and `SENTRY_DSN` unset.
 
-Tracing is on in every environment that sets the
-[env variable](#environmental-variables) `OTEL_EXPORTER_OTLP_ENDPOINT` with
-the address of an OTLP collector. A local run keeps the variable unset. The
-application sends one span for each HTTP request and one span for each
-Sidekiq job. A log entry written in a span has the fields `trace_id` and
-`span_id`.
+### Sentry integration
 
-- `OTEL_EXPORTER_OTLP_PROTOCOL` must be `http/protobuf` or unset.
-- `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` set the share of the
-  traces that the application sends. By default the application sends all
-  traces.
-- The service name of the spans is `web` or `worker`, the same as in the log
-  entries. `OTEL_SERVICE_NAME` does not change the name.
-- The spans do not have the query of the request URL
-  (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
-- The exporter is always OTLP. `OTEL_TRACES_EXPORTER` has no effect.
-
-The application does not send logs or metrics with OTLP.
-
-### Query performance
-
-The log entry of an HTTP request shows where the request uses its time:
-
-- `code.namespace` and `code.function` are the controller and the action. The
-  span of the request has the same attributes.
-- `db_duration_ms` is the time of the SQL statements.
-- `view_duration_ms` is the time of the templates.
-- `db_query_count` is the number of queries. The number includes the queries
-  that the query cache answers.
-- `db_cached_query_count` is the number of queries that the query cache
-  answers.
-
-A LogQL query gives the database time of each action:
-
-```
-sum by (code_namespace, code_function) (
-  sum_over_time({service="web"} | json | unwrap db_duration_ms [5m])
-)
-```
-
-With tracing on, each SQL statement is a span in the span of the request or
-of the job (`opentelemetry-instrumentation-pg`). A TraceQL query finds the
-slow statements and their requests:
-
-```
-{ span.db.system = "postgresql" && duration > 200ms }
-```
-
-- The attribute `db.statement` is the statement text with a placeholder in
-  the position of each value: a value can be personal data.
-- The attributes `db.response.returned_rows` and `db.response.affected_rows`
-  are the row counts.
-- The span of a prepared statement has the name `EXECUTE <database>` and no
-  table name. The instrumentation keeps the text of the 50 most recent
-  prepared statements of each connection. The span of an older prepared
-  statement has no `db.statement`.
-- A statement longer than 10000 characters has no text in the span. Tempo
-  keeps the first 2048 bytes of an attribute by default.
-- A statement outside a request and outside a job is a trace of its own, for
-  example a statement of a rake task.
+The Sentry integration is on in every environment that sets `SENTRY_DSN`.
+The section
+[Error tracking](./docs/observability.md#error-tracking) of the manual gives
+the tags, the environment and the release of the events.
 
 ## Matomo
 
@@ -623,6 +562,9 @@ We are currently using the following ENV variables:
   [ADM deployments section](#adm-deployments)
 - ENV variables connected to the Matomo integration are described in the
   [Matomo section](#matomo)
+- ENV variables connected to the log entries, the tracing and the error
+  tracking are described in the
+  [Observability manual](./docs/observability.md#variables)
 - `ROOT_URL` (Optional) - root application URL (default
   `http://localhost:#{ENV["PORT"] || 3000}` (when foreman is used to start
   application 5000 ENV variable is set)
