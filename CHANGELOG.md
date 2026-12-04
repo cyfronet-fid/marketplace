@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 Please view this file on the master branch, on stable branches it's out of date.
 
+## [4.8.1](https://github.com/cyfronet-fid/marketplace/compare/v4.8.0...v4.8.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **logging:** [[#3882](https://github.com/cyfronet-fid/marketplace/issues/3882)] make each production log line a JSON entry and add trace ids ([#3906](https://github.com/cyfronet-fid/marketplace/issues/3906)) ([2853a8f](https://github.com/cyfronet-fid/marketplace/commit/2853a8f775ffa19bf0d58f34712cc993227606fe))
+
 ## [4.8.0](https://github.com/cyfronet-fid/marketplace/compare/v4.7.1...v4.8.0) (2026-11-30)
 
 
