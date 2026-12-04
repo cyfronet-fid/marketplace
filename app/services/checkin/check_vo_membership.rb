@@ -31,7 +31,7 @@ module Checkin
 
       result_for(status(introspection))
     rescue Faraday::ConnectionFailed, Faraday::TimeoutError, JSON::ParserError => e
-      Rails.logger.tagged("CHECKIN").warn("Membership check failed: #{e.message}")
+      Rails.logger.warn("Membership check failed: #{e.message}")
 
       result_for(:verification_failed)
     end
