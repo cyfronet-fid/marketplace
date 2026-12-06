@@ -1,7 +1,7 @@
 # Container images of the three variants (marketplace, pl, whitelabel), pushed to ghcr.io,
 # and the image references written to the gitops repository (cyfronet-fid/gitops).
 #
-#   push to development -> :dev-<sha7>, :dev        -> gitops versions/stage.images (committed to main)
+#   push to development -> :beta-<sha7>, :beta      -> gitops versions/stage.images (committed to main)
 #     (also called by automatic-release.yml for the master -> development merge, which GITHUB_TOKEN pushes
 #      without triggering workflows)
 #   release (from automatic-release.yml) -> :X.Y.Z, :X.Y, :X, :latest
@@ -84,7 +84,7 @@ jobs:
             kind="dev"                              # called for the master -> development merge
             sha="$RELEASE_REF"; checkout_ref="$sha"
             version="dev+${sha:0:7}"
-            tags="dev-${sha:0:7} dev"
+            tags="beta-${sha:0:7} beta"
           elif [ "$EVENT" = pull_request ]; then
             kind="check"                            # build only: the PR merged into its base branch
             sha="$GITHUB_SHA"; checkout_ref="$sha"
@@ -102,7 +102,7 @@ jobs:
             kind="dev"
             sha="$GITHUB_SHA"; checkout_ref="$sha"
             version="dev+${sha:0:7}"
-            tags="dev-${sha:0:7} dev"
+            tags="beta-${sha:0:7} beta"
           fi
           {
             echo "kind=$kind"; echo "sha=$sha"; echo "checkout_ref=$checkout_ref"
