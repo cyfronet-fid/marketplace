@@ -4,6 +4,8 @@
 # environment and a local deploy leave SENTRY_DSN unset.
 if ENV["SENTRY_DSN"].present?
   require "sentry-ruby"
+  require_relative "../../lib/otel_logging/sentry_trace_tag"
+  require_relative "../../lib/otel_logging/sentry_trace_tag_middleware"
 
   Sentry.init do |config|
     config.dsn = ENV["SENTRY_DSN"]
@@ -29,4 +31,16 @@ if ENV["SENTRY_DSN"].present?
       instance: URI.parse(ENV.fetch("ROOT_URL", "")).host
     }.compact
   )
+
+  # With tracing on (config/initializers/opentelemetry.rb), each event has the
+  # tag otel_trace_id: the id of the trace in Grafana and the trace_id field
+  # of the log entries. The event processor reads the span of the request.
+  # The Sidekiq middleware sets the tag during the job: Sentry reports a
+  # failed job after the span ends. This initializer runs after the
+  # OpenTelemetry initializer, thus the middleware is inside the span.
+  sentry_trace_tag = OtelLogging::SentryTraceTag.new
+  Sentry.add_global_event_processor { |event, hint| sentry_trace_tag.call(event, hint) }
+  Sidekiq.configure_server do |sidekiq|
+    sidekiq.server_middleware { |chain| chain.add OtelLogging::SentryTraceTagMiddleware, sentry_trace_tag }
+  end
 end

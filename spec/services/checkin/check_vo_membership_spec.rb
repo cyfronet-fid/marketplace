@@ -195,7 +195,9 @@ RSpec.describe Checkin::CheckVoMembership, type: :service do
 
     it "logs the failure" do
       result
-      expect(Rails.logger).to have_received(:warn).with("Membership check failed: connection failed")
+      expect(Rails.logger).to have_received(:warn).with(
+        { "event_name" => "checkin.membership_check.failed", "body" => "Membership check failed: connection failed" }
+      )
     end
   end
 

@@ -60,12 +60,16 @@ RSpec.describe Ams::Subscribe do
 
       it "logs the number of messages found on the subscription" do
         subscribe
-        expect(Rails.logger).to have_received(:info).with("Found 1 messages on #{subscription_name}")
+        expect(Rails.logger).to have_received(:info).with(
+          { "event_name" => "ams.messages.found", "body" => "Found 1 messages on #{subscription_name}" }
+        )
       end
 
       it "logs the number of messages processed from the subscription" do
         subscribe
-        expect(Rails.logger).to have_received(:info).with("Processed 1 messages from #{subscription_name}")
+        expect(Rails.logger).to have_received(:info).with(
+          { "event_name" => "ams.messages.processed", "body" => "Processed 1 messages from #{subscription_name}" }
+        )
       end
     end
 

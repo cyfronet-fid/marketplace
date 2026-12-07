@@ -63,14 +63,20 @@ module Ams
       job = JOBS_MAP.dig(resource, :create_or_update_job)
       return job.perform_later(message.dig("data", resource_key), status, modified_at) if job
 
-      Rails.logger.warn("Unsupported '#{action}' for resource '#{resource}'")
+      warn_unsupported
     end
 
     def delete_later
       job = JOBS_MAP.dig(resource, :delete_job)
       return job.perform_later(message.dig("data", "id")) if job
 
-      Rails.logger.warn("Unsupported '#{action}' for resource '#{resource}'")
+      warn_unsupported
+    end
+
+    def warn_unsupported
+      Rails.logger.warn(
+        { "event_name" => "ams.message.unsupported", "body" => "Unsupported '#{action}' for resource '#{resource}'" }
+      )
     end
 
     def modified_at
