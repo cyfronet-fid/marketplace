@@ -140,7 +140,7 @@ gem "sentry-ruby", "~> 5.28"
 gem "sentry-rails", "~> 5.28"
 gem "sentry-sidekiq", "~> 5.28"
 
-# Structured logs in production (lib/otel_logging). lograge writes one
+# Structured logs in each environment (lib/otel_logging). lograge writes one
 # entry for each request. opentelemetry-api gives the trace context of an
 # entry.
 gem "lograge", "~> 0.16"

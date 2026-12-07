@@ -45,7 +45,7 @@ pidfile ENV.fetch("PIDFILE", "tmp/pids/server.pid")
 plugin :tmp_restart
 
 # In production the Puma log has the same JSON entries as the Rails log
-# (config/environments/production.rb). Rails is not loaded here.
+# (config/application.rb). Rails is not loaded here.
 if ENV["RAILS_ENV"] == "production"
   require_relative "../lib/otel_logging/json_formatter"
   require_relative "../lib/otel_logging/resource"

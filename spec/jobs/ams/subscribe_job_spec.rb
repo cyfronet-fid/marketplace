@@ -17,11 +17,11 @@ RSpec.describe Ams::SubscribeJob do
     expect { described_class.perform_later("test_service-create") }.to have_enqueued_job.on_queue("ams_subscriber")
   end
 
-  # The production logger has no ActiveSupport::TaggedLogging
-  # (config/environments/production.rb). The logger of the test environment
-  # has the module. A call of Rails.logger.tagged thus passes with the test
-  # logger and raises NoMethodError in production. These examples run the job
-  # with a logger that has the structure of the production logger.
+  # The logger of the application has no ActiveSupport::TaggedLogging
+  # (config/application.rb). A call of Rails.logger.tagged raises
+  # NoMethodError, as release 4.8.0 did in production. These examples run the
+  # job with a logger that has the structure of the application logger and
+  # read the entries that the job writes.
   describe "with the logger of the production environment" do
     let(:log_output) { StringIO.new }
     let(:production_logger) do

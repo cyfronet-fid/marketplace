@@ -3,6 +3,15 @@
 require "active_support/core_ext/integer/time"
 require "rack_session_access/capybara"
 
+# The test environment must not connect to an error tracking endpoint or to a
+# tracing endpoint. The logging setup is the same as in production
+# (config/application.rb), but the entries stay in log/test.log. A shell or a
+# .env file can set the variables below. Without the variables, Sentry
+# (config/initializers/sentry.rb, SentryHelper, Sentryable) and the
+# OpenTelemetry SDK (config/initializers/opentelemetry.rb) stay off. dotenv
+# loads the .env files before this file.
+%w[SENTRY_DSN OTEL_EXPORTER_OTLP_ENDPOINT].each { |name| ENV.delete(name) }
+
 # The test environment is used exclusively to run your application's
 # test suite. You never need to work with it otherwise. Remember that
 # your test database is "scratch space" for the test suite and is wiped

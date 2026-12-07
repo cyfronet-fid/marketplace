@@ -10,6 +10,19 @@ require_relative "../lib/matomo/configuration"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# lib/otel_logging is not autoloaded: the log formatter is built in the
+# application class below.
+%w[
+  json_formatter
+  resource
+  trace_context
+  request_context
+  request_context_middleware
+  job_context
+  request_entry
+  active_span
+].each { |file| require_relative "../lib/otel_logging/#{file}" }
+
 module Mp
   class Application < Rails::Application
     # IMPORTANT!!! Prevent crashing workers on thread error !!!
@@ -37,9 +50,65 @@ module Mp
     config.active_support.disable_to_s_conversion = true
 
     # lib/matomo is required above: config.matomo is built before autoloading.
-    # config/environments/production.rb and config/puma.rb require
-    # lib/otel_logging: the log formatter is built before autoloading.
+    # This file and config/puma.rb require lib/otel_logging: the log formatter
+    # is built before autoloading.
     config.autoload_lib(ignore: %w[assets matomo otel_logging tasks versions])
+
+    # The logging setup is the same in each environment. A difference between
+    # the logger of the test environment and the logger of the production
+    # environment hides errors: code that needs a method of one logger passes
+    # the specs and fails in production.
+    #
+    # Each log entry is one JSON object with OpenTelemetry field names
+    # (lib/otel_logging). The contexts add the fields of the process, of the
+    # active span, of the request and of the Sidekiq job.
+    config.log_formatter =
+      OtelLogging::JsonFormatter.new(
+        contexts: [
+          OtelLogging::Resource.from_env(ENV, service_name: Sidekiq.server? ? "worker" : "web"),
+          OtelLogging::TraceContext.new,
+          OtelLogging::RequestContext,
+          OtelLogging::JobContext.new
+        ]
+      )
+
+    # The logger has no ActiveSupport::TaggedLogging: a tag prefix is not a JSON
+    # field. The request id is a field of the entries. If the log file cannot
+    # open, the logger writes to stderr, as the default logger of Rails does.
+    log_destination =
+      begin
+        ENV["RAILS_LOG_TO_STDOUT"].present? ? $stdout : config.default_log_file
+      rescue SystemCallError
+        $stderr
+      end
+    config.logger = ActiveSupport::Logger.new(log_destination).tap { |logger| logger.formatter = config.log_formatter }
+    config.middleware.insert_after ActionDispatch::RequestId, OtelLogging::RequestContextMiddleware
+    # The middleware is in each backtrace. Without the silencer, an exception
+    # from a gem shows the middleware as the only application line.
+    Rails.backtrace_cleaner.add_silencer { |line| line.include?("lib/otel_logging/") }
+
+    # One entry for each HTTP request. The fields from the controller go to the
+    # span of the request too: the traces and the log entries have the same
+    # user id.
+    request_entry = OtelLogging::RequestEntry.new
+    active_span = OtelLogging::ActiveSpan.new
+    config.lograge.enabled = true
+    config.lograge.formatter = request_entry
+    config.lograge.custom_options = request_entry.method(:event_fields)
+    config.lograge.custom_payload do |controller|
+      request_entry.controller_fields(controller).tap { |fields| active_span.add(fields) }
+    end
+
+    # Sidekiq writes the same entries in the web process and in the worker. The
+    # web process uses the Sidekiq logger too, for example when it connects to
+    # Redis. The queue is a field of the job entries.
+    Sidekiq.logger.formatter = config.log_formatter
+    Sidekiq.configure_server { |sidekiq| sidekiq[:logged_job_attributes] += ["queue"] }
+
+    # The default logger of OmniAuth writes text lines to stdout at the DEBUG
+    # level. With the logger of the application, OmniAuth writes JSON entries
+    # and obeys config.log_level.
+    OmniAuth.config.logger = config.logger
 
     default_redis_url = Rails.env.test? ? "redis://localhost:6379/1" : "redis://localhost:6379/0"
 
