@@ -72,19 +72,17 @@ collector and the network rules.
    `http.request.method`.
 4. Make sure that the entry has the field `trace_id`. Without the field,
    tracing is off.
-5. Search the log store for the entry:
+5. Make sure that the field `trace_flags` of the entry is `01`. With the
+   value `00` the application does not send the trace. Open the page again
+   until an entry has the value `01`.
+6. Search the log store for the entry:
 
    ```text
    {service="web"} | json | __error__=""
    ```
 
-6. Search the trace store for the trace:
-
-   ```text
-   { resource.service.name = "web" }
-   ```
-
-7. When Sentry shows the next event, make sure that the event has the tags
+7. Search the trace store for the `trace_id` of the entry.
+8. When Sentry shows the next event, make sure that the event has the tags
    `variant` and `instance`.
 
 The label `service` comes from the log collector. A different log collector
@@ -253,6 +251,10 @@ Properties of the spans:
   has the attribute `user.id`, the same internal id as in the request entry.
 - The spans do not have the query of the request URL
   (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
+- An SQL span does not have the message and the stack trace of an exception
+  (`lib/otel_logging/messageless_sql_span_exporter.rb`): the message of a
+  database error can hold the values of a row. The span keeps the class of
+  the exception.
 - By default the application sends all traces. `OTEL_TRACES_SAMPLER` and
   `OTEL_TRACES_SAMPLER_ARG` set the share of the traces that the application
   sends.
@@ -383,8 +385,9 @@ Sentry gets these events:
 - From a Sentry event to the trace, with tracing on: search the trace store
   for the value of the tag `otel_trace_id`.
 - From a Sentry event to the log entries: use the time of the event and the
-  tag `instance`:
+  tag `instance`. The query has no filter on the severity: an error of the
+  browser gives no `ERROR` entry, and the request entry is an `INFO` entry.
 
   ```text
-  {service=~"web|worker"} | json | mp_instance = "<host>" | severity_text = "ERROR"
+  {service=~"web|worker"} | json | mp_instance = "<host>"
   ```

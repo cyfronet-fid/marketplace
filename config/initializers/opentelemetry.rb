@@ -13,6 +13,7 @@ if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
   require "opentelemetry/instrumentation/pg"
   require_relative "../../lib/otel_logging/resource"
   require_relative "../../lib/otel_logging/queryless_span_exporter"
+  require_relative "../../lib/otel_logging/messageless_sql_span_exporter"
 
   OpenTelemetry::SDK.configure do |config|
     # The SDK writes its messages as log entries, not as text lines.
@@ -25,11 +26,15 @@ if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
         OtelLogging::Resource.from_env(ENV, service_name: Sidekiq.server? ? "worker" : "web").to_h
       )
     # The spans go to the collector with OTLP, without the query of the
-    # request URL: a query can hold a secret. With a span processor set here,
-    # the SDK does not read OTEL_TRACES_EXPORTER.
+    # request URL: a query can hold a secret. The SQL spans go without the
+    # text of an exception: the message of a database error can hold the
+    # values of a row. With a span processor set here, the SDK does not read
+    # OTEL_TRACES_EXPORTER.
     config.add_span_processor(
       OpenTelemetry::SDK::Trace::Export::BatchSpanProcessor.new(
-        OtelLogging::QuerylessSpanExporter.new(OpenTelemetry::Exporter::OTLP::Exporter.new)
+        OtelLogging::QuerylessSpanExporter.new(
+          OtelLogging::MessagelessSqlSpanExporter.new(OpenTelemetry::Exporter::OTLP::Exporter.new)
+        )
       )
     )
     # One span for each HTTP request and one span for each Sidekiq job. A log
