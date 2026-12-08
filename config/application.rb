@@ -23,6 +23,7 @@ Bundler.require(*Rails.groups)
   active_span
   log_option
   log_destination
+  sidekiq_logger
 ].each { |file| require_relative "../lib/otel_logging/#{file}" }
 
 module Mp
@@ -107,9 +108,18 @@ module Mp
 
       # Sidekiq writes the same entries in the web process and in the worker.
       # The web process uses the Sidekiq logger too, for example when it
-      # connects to Redis. The queue is a field of the job entries.
+      # connects to Redis. The queue is a field of the job entries. Before
+      # Rails builds its logger, the default logger of Sidekiq writes JSON
+      # entries to the output of the process. Then Sidekiq uses the logger of
+      # the application: the entries of Sidekiq go to the destination of the
+      # log option too. The initializer runs before the after_initialize hook
+      # in which Sidekiq adds its logger to the Rails logger
+      # (lib/otel_logging/sidekiq_logger.rb).
       Sidekiq.logger.formatter = config.log_formatter
       Sidekiq.configure_server { |sidekiq| sidekiq[:logged_job_attributes] += ["queue"] }
+      initializer "otel_logging.sidekiq_logger" do
+        OtelLogging::SidekiqLogger.new(Sidekiq.default_configuration).use(Rails.logger)
+      end
 
       # The default logger of OmniAuth writes text lines to stdout at the DEBUG
       # level. With the logger of the application, OmniAuth writes JSON entries

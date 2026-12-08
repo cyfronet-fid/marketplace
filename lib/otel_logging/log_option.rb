@@ -19,8 +19,6 @@ module OtelLogging
   # - A local environment (development or test) uses the file option, with
   #   the default logger of Rails: text lines, not JSON entries.
   class LogOption
-    VARIABLE = "RAILS_LOG_TO_STDOUT"
-
     # local: the environment is the development or the test environment.
     def initialize(env, local:)
       @env = env
@@ -29,7 +27,7 @@ module OtelLogging
 
     # The log entries go to the output of the process.
     def grafana?
-      selected = ActiveModel::Type::Boolean.new.cast(@env[VARIABLE])
+      selected = ActiveModel::Type::Boolean.new.cast(@env["RAILS_LOG_TO_STDOUT"])
       selected.nil? ? !@local : selected
     end
 

@@ -83,8 +83,9 @@ ARG CUSTOMIZATION_PATH
 
 # Setting environment variables
 # RAILS_LOG_TO_STDOUT: the log collector of the host reads the output of the
-# container. Without the variable, Rails writes to log/production.log in the
-# container, and the collector gets the Puma entries only.
+# container. The value true is the default of the production environment too.
+# A deployment can set false: the log entries then go to log/production.log
+# in the container, and the collector gets the Puma entries only.
 ENV RAILS_ENV=production \
     RACK_ENV=production \
     MARKETPLACE_VARIANT=${MARKETPLACE_VARIANT} \

@@ -619,8 +619,6 @@ We are currently using the following ENV variables:
 - `MP_STOMP_SSL` (Optional) - stomp connection SSL (default `false`)
 - `MP_STOMP_PUBLISHER_ENABLED` (Optional) -
   turn on publishing with JMS if set to `true` (default `false`)
-- `MP_STOMP_PUBLISHER_LOGGER_PATH` (Optional) -
-  path to the JMS log file (default `"RAILS_ROOT/log/jms.publisher.log"`)
 - `MP_STOMP_PUBLISHER_TOPIC` (Optional) -
   topic of a new message to be published (default `credentials.stomp.publisher.topic`)
 - `MP_STOMP_PUBLISHER_MP_DB_EVENTS_TOPIC` (Optional) -

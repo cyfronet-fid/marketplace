@@ -86,7 +86,9 @@ class Jms::Subscriber
     end
   end
 
-  def initialize(config_file_path = nil, logger: Logger.new("#{Rails.root.join("log/jms.log")}"))
+  # The entries go to the Rails logger, thus the entries have the destination
+  # and the format of the log option (lib/otel_logging/log_option.rb).
+  def initialize(config_file_path = nil, logger: Rails.logger)
     @logger = logger
     @config_file_path = config_file_path
     @config = load_config(default_config: :stomp_subscriber)
@@ -286,7 +288,6 @@ class Jms::Subscriber
   def log(msg)
     timestamp = Time.zone.now.strftime("%Y-%m-%d %H:%M:%S")
     @logger.info("[#{timestamp}] #{msg}")
-    Rails.logger.debug { "[#{timestamp}] #{msg}" } if Rails.env.development?
   end
 
   def config_schema

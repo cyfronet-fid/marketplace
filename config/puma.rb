@@ -49,7 +49,25 @@ plugin :tmp_restart
 # loaded here.
 require_relative "../lib/otel_logging/log_option"
 
-puma_local = %w[development test].include?(ENV.fetch("RAILS_ENV", "development"))
+puma_environment = ENV.fetch("RAILS_ENV", "development")
+puma_local = %w[development test].include?(puma_environment)
+# A direct start of Puma (`bundle exec puma`) reads this file before Rails
+# loads the .env files. The .env files are loaded here too, in the order of
+# dotenv-rails, thus Puma and Rails select the same log option. A value from
+# the environment of the process has precedence over a value from a file. The
+# dotenv gem is in the development and test groups only.
+if puma_local
+  require "dotenv"
+
+  Dotenv.load(
+    *[
+      ".env.#{puma_environment}.local",
+      (".env.local" unless puma_environment == "test"),
+      ".env.#{puma_environment}",
+      ".env"
+    ].compact.map { |file| File.expand_path("../#{file}", __dir__) }
+  )
+end
 if OtelLogging::LogOption.new(ENV, local: puma_local).json?
   require_relative "../lib/otel_logging/json_formatter"
   require_relative "../lib/otel_logging/resource"
