@@ -176,9 +176,9 @@ entry has no request parameters.
 | `http.response.status_code` | Status of the response |
 | `code.namespace` | Controller |
 | `code.function` | Action |
-| `duration_ms` | Time of the request in milliseconds |
+| `duration_ms` | Time of the request in milliseconds. The value is not equal to the sum of `db_duration_ms` and `view_duration_ms`. The value also includes the time of the controller code, of the callbacks and of the calls to other services. |
 | `db_duration_ms` | Time of the SQL statements in milliseconds |
-| `view_duration_ms` | Time of the templates in milliseconds |
+| `view_duration_ms` | Time of the templates in milliseconds. The value does not include the time of the SQL statements that a template makes. |
 | `db_query_count` | Number of queries. The number includes the queries that the query cache answers. |
 | `db_cached_query_count` | Number of queries that the query cache answers |
 | `user.id` | Internal id of the signed-in user. The entry has no other reference to the user. |
