@@ -121,16 +121,23 @@ RSpec.describe OtelLogging::MessagelessSqlSpanExporter do
       end
     end
 
-    context "when a span of a different instrumentation has an exception event" do
-      let(:scope) { OpenTelemetry::SDK::InstrumentationScope.new("OpenTelemetry::Instrumentation::Rack", "0.32.0") }
-      let(:events) do
-        [
-          OpenTelemetry::SDK::Trace::Event.new(
-            "exception",
-            { "exception.type" => "RuntimeError", "exception.message" => "The request failed" }.freeze,
-            1
-          )
-        ].freeze
+    context "when the span of an HTTP request has an exception event" do
+      let(:span_data) do
+        OpenTelemetry::SDK::Trace::SpanData
+          .new("ServicesController#show", :server)
+          .tap do |data|
+            data.instrumentation_scope =
+              OpenTelemetry::SDK::InstrumentationScope.new("OpenTelemetry::Instrumentation::Rack", "0.32.0")
+            data.events = events
+          end
+      end
+      let(:events) { [OpenTelemetry::SDK::Trace::Event.new("exception", attributes, 1)].freeze }
+      let(:attributes) do
+        {
+          "exception.type" => "RuntimeError",
+          "exception.message" => "The request failed",
+          "exception.stacktrace" => "app/controllers/services_controller.rb:1: The request failed (RuntimeError)"
+        }.freeze
       end
 
       before do
@@ -140,6 +147,49 @@ RSpec.describe OtelLogging::MessagelessSqlSpanExporter do
 
       it "gives the same span to the exporter" do
         expect(exporter).to have_received(:export).with([equal(span_data)], timeout: 5)
+      end
+
+      it "keeps the class, the message and the stack trace of the exception" do
+        expect(exporter).to have_received(:export).with(
+          [have_attributes(events: [have_attributes(attributes: attributes)])],
+          timeout: 5
+        )
+      end
+    end
+
+    context "when the span of a Sidekiq job has an exception event" do
+      let(:span_data) do
+        OpenTelemetry::SDK::Trace::SpanData
+          .new("Ess::UpdateJob process", :consumer)
+          .tap do |data|
+            data.instrumentation_scope =
+              OpenTelemetry::SDK::InstrumentationScope.new("OpenTelemetry::Instrumentation::Sidekiq", "0.29.0")
+            data.events = events
+          end
+      end
+      let(:events) { [OpenTelemetry::SDK::Trace::Event.new("exception", attributes, 1)].freeze }
+      let(:attributes) do
+        {
+          "exception.type" => "RuntimeError",
+          "exception.message" => "The job failed",
+          "exception.stacktrace" => "app/jobs/ess/update_job.rb:1: The job failed (RuntimeError)"
+        }.freeze
+      end
+
+      before do
+        allow(exporter).to receive(:export).and_return(OpenTelemetry::SDK::Trace::Export::SUCCESS)
+        messageless_sql_span_exporter.export([span_data], timeout: 5)
+      end
+
+      it "gives the same span to the exporter" do
+        expect(exporter).to have_received(:export).with([equal(span_data)], timeout: 5)
+      end
+
+      it "keeps the class, the message and the stack trace of the exception" do
+        expect(exporter).to have_received(:export).with(
+          [have_attributes(events: [have_attributes(attributes: attributes)])],
+          timeout: 5
+        )
       end
     end
 
