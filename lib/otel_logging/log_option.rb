@@ -3,38 +3,33 @@
 require "active_model"
 
 module OtelLogging
-  # The log option of a process. Each environment has two options:
+  # The log option of a process. Two variables select the option, in each
+  # environment:
   #
-  # - The Grafana option. Each log entry is one JSON object on the output of
-  #   the process. A log collector reads the output and sends the entries to
-  #   the log store of Grafana.
-  # - The file option. The log entries go to the log file of the environment.
+  # - RAILS_LOG_FORMAT=json selects the JSON entries
+  #   (lib/otel_logging/json_formatter.rb). Without the value, the log has
+  #   text lines.
+  # - RAILS_LOG_TO_STDOUT=true selects the output option: the entries go to
+  #   the output of the process. Without the value, or with false, the file
+  #   option applies: the entries go to the log file of the environment.
   #
-  # The variable RAILS_LOG_TO_STDOUT selects the option: `true` selects the
-  # Grafana option, `false` selects the file option. Without a value, the
-  # environment gives the option:
-  #
-  # - The production environment uses the Grafana option. With the file
-  #   option, the log file has the same JSON entries.
-  # - A local environment (development or test) uses the file option, with
-  #   the default logger of Rails: text lines, not JSON entries.
+  # An instance with a log collector sets the two variables. The collector
+  # reads the JSON entries from the output of the process and sends the
+  # entries to the log store of Grafana. An instance without the variables
+  # needs no log collector.
   class LogOption
-    # local: the environment is the development or the test environment.
-    def initialize(env, local:)
+    def initialize(env)
       @env = env
-      @local = local
+    end
+
+    # The log entries are JSON objects.
+    def json?
+      @env["RAILS_LOG_FORMAT"] == "json"
     end
 
     # The log entries go to the output of the process.
-    def grafana?
-      selected = ActiveModel::Type::Boolean.new.cast(@env["RAILS_LOG_TO_STDOUT"])
-      selected.nil? ? !@local : selected
-    end
-
-    # The log entries are JSON objects (lib/otel_logging/json_formatter.rb).
-    # If not, the process keeps the default logger of Rails.
-    def json?
-      !@local || grafana?
+    def stdout?
+      ActiveModel::Type::Boolean.new.cast(@env["RAILS_LOG_TO_STDOUT"]) || false
     end
   end
 end

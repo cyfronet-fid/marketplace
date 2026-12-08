@@ -68,7 +68,7 @@ if puma_local
     ].compact.map { |file| File.expand_path("../#{file}", __dir__) }
   )
 end
-if OtelLogging::LogOption.new(ENV, local: puma_local).json?
+if OtelLogging::LogOption.new(ENV).json?
   require_relative "../lib/otel_logging/json_formatter"
   require_relative "../lib/otel_logging/resource"
 

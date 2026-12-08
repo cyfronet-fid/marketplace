@@ -4,10 +4,11 @@ require "active_support"
 require "active_support/logger"
 
 module OtelLogging
-  # The destination of the JSON log entries of the application, for a log
-  # option (lib/otel_logging/log_option.rb):
+  # The destination of the log entries of the application, for a log option
+  # (lib/otel_logging/log_option.rb). The entries are JSON objects or text
+  # lines: the formatter gives the format.
   #
-  # - With the Grafana option, the entries go to the output of the process.
+  # - With the output option, the entries go to the output of the process.
   # - With the file option, the entries go to the log file of the environment.
   #
   # The log file has the rotation of the default logger of Rails. With a size
@@ -34,7 +35,7 @@ module OtelLogging
     private
 
     def logger_arguments
-      @log_option.grafana? ? [@output] : file_arguments
+      @log_option.stdout? ? [@output] : file_arguments
     rescue SystemCallError
       [@error_output]
     end

@@ -83,9 +83,17 @@ Rails.application.configure do
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
-  # config/application.rb builds the logger, the log formatter and the request
-  # entries. By default the JSON entries go to the output of the process.
-  # With RAILS_LOG_TO_STDOUT=false the entries go to log/production.log.
+  # With RAILS_LOG_FORMAT=json, config/application.rb builds the logger, the
+  # log formatter and the request entries. Without the variable, the log has
+  # text lines without tags, and an instance needs no log collector. The
+  # default formatter keeps the PID and the time. The lines go to
+  # log/production.log, or to the output of the process with
+  # RAILS_LOG_TO_STDOUT=true (lib/otel_logging/log_destination.rb).
+  log_option = OtelLogging::LogOption.new(ENV)
+  unless log_option.json?
+    config.log_formatter = Logger::Formatter.new
+    config.logger = OtelLogging::LogDestination.new(log_option, config).logger(config.log_formatter)
+  end
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false

@@ -57,19 +57,21 @@ module Mp
     # is built before autoloading.
     config.autoload_lib(ignore: %w[assets matomo otel_logging tasks versions])
 
-    # Each environment has two log options, and RAILS_LOG_TO_STDOUT selects the
-    # option (lib/otel_logging/log_option.rb):
+    # Two variables select the log option of each environment
+    # (lib/otel_logging/log_option.rb):
     #
-    # - The Grafana option: JSON entries on the output of the process, for a
-    #   log collector. The production environment uses the option by default.
-    # - The file option: the log file of the environment. The development and
-    #   test environments use the option by default, with the default logger
-    #   of Rails. In the development environment `rails server` shows the
-    #   entries of the default logger on the console too.
+    # - RAILS_LOG_FORMAT=json turns on the JSON entries, for a log collector.
+    #   Without the variable, the log has text lines.
+    # - RAILS_LOG_TO_STDOUT=true sends the JSON entries to the output of the
+    #   process. Without the variable, or with false, the JSON entries go to
+    #   the log file of the environment.
     #
     # The setup below is for the JSON entries only. Without the setup, the
-    # process keeps the default logger of Rails.
-    log_option = OtelLogging::LogOption.new(ENV, local: Rails.env.local?)
+    # development and test environments keep the default logger of Rails. In
+    # the development environment `rails server` shows the entries of the
+    # default logger on the console too. config/environments/production.rb
+    # builds the logger of the text lines of the production environment.
+    log_option = OtelLogging::LogOption.new(ENV)
     if log_option.json?
       # Each log entry is one JSON object with OpenTelemetry field names
       # (lib/otel_logging). The contexts add the fields of the process, of the

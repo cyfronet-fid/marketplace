@@ -82,16 +82,15 @@ ARG MARKETPLACE_VARIANT
 ARG CUSTOMIZATION_PATH
 
 # Setting environment variables
-# RAILS_LOG_TO_STDOUT: the log collector of the host reads the output of the
-# container. The value true is the default of the production environment too.
-# A deployment can set false: the log entries then go to log/production.log
-# in the container, and the collector gets the Puma entries only.
+# The image does not set RAILS_LOG_FORMAT and RAILS_LOG_TO_STDOUT: Rails
+# writes text lines to log/production.log in the container. An instance with
+# a log collector sets RAILS_LOG_FORMAT=json and RAILS_LOG_TO_STDOUT=true: the
+# collector reads the JSON entries from the output of the container.
 ENV RAILS_ENV=production \
     RACK_ENV=production \
     MARKETPLACE_VARIANT=${MARKETPLACE_VARIANT} \
     CUSTOMIZATION_PATH=${CUSTOMIZATION_PATH} \
-    RAILS_SERVE_STATIC_FILES=true \
-    RAILS_LOG_TO_STDOUT=true
+    RAILS_SERVE_STATIC_FILES=true
 
 # Installing only required production packages
 RUN apk add --no-cache \

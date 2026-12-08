@@ -22,7 +22,7 @@ RSpec.describe OtelLogging::SidekiqLogger do
 
   describe "#use" do
     context "with the file option" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: false) }
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
 
       before do
         described_class.new(sidekiq_config).use(application_logger)
@@ -44,8 +44,8 @@ RSpec.describe OtelLogging::SidekiqLogger do
       end
     end
 
-    context "with the Grafana option" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: true) }
+    context "with the output option" do
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: true) }
 
       before do
         described_class.new(sidekiq_config).use(application_logger)

@@ -11,8 +11,8 @@ RSpec.describe OtelLogging::LogDestination do
   let(:log_path) { File.join(Dir.mktmpdir, "test.log") }
 
   describe "#logger" do
-    context "with the Grafana option" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: true) }
+    context "with the output option" do
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: true) }
       let(:config) { instance_double(Rails::Application::Configuration) }
 
       before do
@@ -34,7 +34,7 @@ RSpec.describe OtelLogging::LogDestination do
     end
 
     context "with the file option" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: false) }
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
       let(:config) do
         instance_double(
           Rails::Application::Configuration,
@@ -59,7 +59,7 @@ RSpec.describe OtelLogging::LogDestination do
     end
 
     context "with the file option and a size limit of the log file in the configuration" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: false) }
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
       let(:config) do
         instance_double(
           Rails::Application::Configuration,
@@ -86,7 +86,7 @@ RSpec.describe OtelLogging::LogDestination do
     end
 
     context "with the file option and no size limit of the log file in the configuration" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: false) }
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
       let(:config) do
         instance_double(
           Rails::Application::Configuration,
@@ -113,7 +113,7 @@ RSpec.describe OtelLogging::LogDestination do
     end
 
     context "with the file option and a log file that cannot open" do
-      let(:log_option) { instance_double(OtelLogging::LogOption, grafana?: false) }
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
       let(:config) { instance_double(Rails::Application::Configuration, log_file_size: nil) }
 
       before do
