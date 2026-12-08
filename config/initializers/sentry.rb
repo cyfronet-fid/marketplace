@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # Error tracking (Sentry), in every environment that sets SENTRY_DSN. The test
-# environment removes the variable (config/environments/test.rb). A local
-# deploy leaves SENTRY_DSN unset.
+# environment removes the variable (config/environments/test.rb). By default
+# the development environment has no SENTRY_DSN: Rails shows the error in the
+# browser and in the log, and the application sends the error to no server.
 if ENV["SENTRY_DSN"].present?
   require "sentry-ruby"
   require_relative "../../lib/otel_logging/sentry_trace_tag"

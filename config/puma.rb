@@ -44,9 +44,13 @@ pidfile ENV.fetch("PIDFILE", "tmp/pids/server.pid")
 # Allow puma to be restarted by `rails restart` command.
 plugin :tmp_restart
 
-# In production the Puma log has the same JSON entries as the Rails log
-# (config/application.rb). Rails is not loaded here.
-if ENV["RAILS_ENV"] == "production"
+# With JSON log entries (lib/otel_logging/log_option.rb), the Puma log has the
+# same JSON entries as the Rails log (config/application.rb). Rails is not
+# loaded here.
+require_relative "../lib/otel_logging/log_option"
+
+puma_local = %w[development test].include?(ENV.fetch("RAILS_ENV", "development"))
+if OtelLogging::LogOption.new(ENV, local: puma_local).json?
   require_relative "../lib/otel_logging/json_formatter"
   require_relative "../lib/otel_logging/resource"
 

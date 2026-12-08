@@ -83,8 +83,9 @@ Rails.application.configure do
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
-  # The logger, the log formatter and the request entries are the same in each
-  # environment (config/application.rb).
+  # config/application.rb builds the logger, the log formatter and the request
+  # entries. By default the JSON entries go to the output of the process.
+  # With RAILS_LOG_TO_STDOUT=false the entries go to log/production.log.
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false

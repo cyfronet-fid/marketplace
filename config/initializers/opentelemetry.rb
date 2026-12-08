@@ -2,8 +2,8 @@
 
 # Tracing (OpenTelemetry), in every environment that sets
 # OTEL_EXPORTER_OTLP_ENDPOINT. The test environment removes the variable
-# (config/environments/test.rb). A local deploy leaves the variable unset.
-# The SDK reads the OTEL_* variables: the endpoint, the protocol and the
+# (config/environments/test.rb). By default the development environment has
+# no value in the variable. The SDK reads the OTEL_* variables: the endpoint, the protocol and the
 # sampler.
 if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
   require "opentelemetry/sdk"

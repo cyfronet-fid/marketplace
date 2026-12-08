@@ -4,12 +4,17 @@ require "active_support/core_ext/integer/time"
 require "rack_session_access/capybara"
 
 # The test environment must not connect to an error tracking endpoint or to a
-# tracing endpoint. The logging setup is the same as in production
-# (config/application.rb), but the entries stay in log/test.log. A shell or a
-# .env file can set the variables below. Without the variables, Sentry
+# tracing endpoint. A shell or a .env file can set the variables below: the
+# development environment can use Sentry and tracing. Without the variables,
+# Sentry
 # (config/initializers/sentry.rb, SentryHelper, Sentryable) and the
 # OpenTelemetry SDK (config/initializers/opentelemetry.rb) stay off. dotenv
 # loads the .env files before this file.
+#
+# By default the log entries are the text lines of the default logger of
+# Rails, in log/test.log. With RAILS_LOG_TO_STDOUT=true the specs run with
+# the logger of the production environment: JSON entries on the output of the
+# process (config/application.rb).
 %w[SENTRY_DSN OTEL_EXPORTER_OTLP_ENDPOINT].each { |name| ENV.delete(name) }
 
 # The test environment is used exclusively to run your application's
