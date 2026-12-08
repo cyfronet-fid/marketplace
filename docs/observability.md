@@ -40,7 +40,7 @@ variables to the two containers.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://<host of the collector>:4318` | Tracing is off. The log entries have no `trace_id`. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`, or keep the variable unset | - |
 | `OTEL_TRACES_SAMPLER` | For example `parentbased_traceidratio` | The application sends all traces. |
-| `OTEL_TRACES_SAMPLER_ARG` | For example `0.1`: one trace of ten | The application sends all traces. |
+| `OTEL_TRACES_SAMPLER_ARG` | For example `0.1`: one trace of ten | A ratio sampler sends all traces. The other samplers do not use the variable. |
 | `SENTRY_DSN` | DSN of the Sentry project | Error tracking is off. |
 | `SENTRY_ENVIRONMENT` | `production`, `staging` or `pr` | The environment of the Sentry events, of the log entries and of the spans is the value of `RAILS_ENV`. |
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of the requests that Sentry stores as transactions | The share is `0.01`. |
@@ -358,6 +358,11 @@ With tracing on, an event of a request or of a Sidekiq job has the tag
 value of the field `trace_id` in the log entries. The trace id that Sentry
 shows in the trace details is a different id.
 
+An event has the tag also when the sampler does not send the trace. The
+trace store does not have such a trace. The log entry with the same
+`trace_id` shows the decision of the sampler: the field `trace_flags` is `00`.
+An event of the browser does not have the tag.
+
 Sentry gets these events:
 
 - the exceptions of the requests and of the Sidekiq jobs,
@@ -382,8 +387,19 @@ Sentry gets these events:
   {service="web"} | json | request_id = "<request id>"
   ```
 
-- From a Sentry event to the trace, with tracing on: search the trace store
-  for the value of the tag `otel_trace_id`.
+- From a Sentry event of a request or of a Sidekiq job to the trace, with
+  tracing on:
+  1. Search the log store for the value of the tag `otel_trace_id`:
+
+     ```text
+     {service=~"web|worker"} | json | trace_id = "<value of otel_trace_id>"
+     ```
+
+  2. Read the field `trace_flags` of an entry. With the value `00` the trace
+     store does not have the trace.
+  3. With the value `01`, search the trace store for the value of the tag.
+- An event of the browser does not have the tag `otel_trace_id`. For such an
+  event, use the log entries.
 - From a Sentry event to the log entries: use the time of the event and the
   tag `instance`. The query has no filter on the severity: an error of the
   browser gives no `ERROR` entry, and the request entry is an `INFO` entry.
