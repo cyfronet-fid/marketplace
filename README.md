@@ -394,18 +394,24 @@ The [Observability manual](./docs/observability.md) describes the log
 entries, the traces, the query performance and the error tracking, and the
 setup of an instance.
 
-| Signal | Turned on by |
+| Signal | Variable |
 | --- | --- |
-| Log entries, one JSON object for each entry | `RAILS_ENV=production` |
+| Log entries, one JSON object for each entry | Always on, in each environment. By default the entries go to the log file `log/<environment>.jsonl`, with rotation. `RAILS_LOG_TO_STDOUT=true` sends the entries to the output of the process, for a log collector. |
 | Traces to an OTLP collector | `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | Errors to a Sentry server | `SENTRY_DSN` |
+
+Each signal has its own variable, and no signal needs a different signal. An
+instance can use Sentry without Grafana, and Grafana without Sentry: see
+[Sentry without Grafana, Grafana without Sentry](./docs/observability.md#sentry-without-grafana-grafana-without-sentry).
+For each of the three variables, an empty value or `false` is equal to no
+variable.
 
 A local run keeps `OTEL_EXPORTER_OTLP_ENDPOINT` and `SENTRY_DSN` unset.
 
 ### Sentry integration
 
-The Sentry integration is on in every environment that sets `SENTRY_DSN`.
-The section
+The Sentry integration is on in every environment that has the DSN of a
+Sentry project in `SENTRY_DSN`. The section
 [Error tracking](./docs/observability.md#error-tracking) of the manual gives
 the tags, the environment and the release of the events.
 
@@ -556,6 +562,13 @@ We are currently using the following ENV variables:
 - `MP_VERSION` (Optional) - the application's version
   (default taken from the file `./VERSION`)
 - `PORT` (Optional) - http server port (default 5000)
+- `RAILS_SERVE_STATIC_FILES` (Optional) - `true` makes the application serve
+  the files of the `public` directory in the production environment. Without
+  the variable, with an empty value or with `false`, the application does not
+  serve the files. The Docker image sets `true`.
+- `PUMA_KILLER_ENABLE` (Optional) - `true` turns on the worker killer of
+  Puma (`config/puma.rb`). Without the variable, with an empty value or with
+  `false`, the worker killer is off.
 - ENV variables connected to the Checkin integration are described in the
   [Checkin section](#checkin)
 - ENV variables connected to the ADM integration are described in the

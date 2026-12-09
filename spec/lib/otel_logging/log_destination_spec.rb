@@ -8,7 +8,7 @@ require_relative "../../../lib/otel_logging/log_destination"
 RSpec.describe OtelLogging::LogDestination do
   let(:log_destination) { described_class.new(log_option, config, **outputs) }
   let(:outputs) { { output: StringIO.new, error_output: StringIO.new } }
-  let(:log_path) { File.join(Dir.mktmpdir, "test.log") }
+  let(:log_path) { File.join(Dir.mktmpdir, "test.jsonl") }
 
   describe "#logger" do
     context "with the output option" do
@@ -76,12 +76,44 @@ RSpec.describe OtelLogging::LogDestination do
 
       after { FileUtils.remove_entry(File.dirname(log_path)) }
 
-      it "moves the entries over the limit to one old file" do
+      it "moves the entries over the limit to an old file" do
         expect(File.read("#{log_path}.0")).to eq("entry: first text\n")
       end
 
       it "writes the next entry to the log file, without a header line" do
         expect(File.read(log_path)).to eq("entry: second text\n")
+      end
+    end
+
+    # Each entry is over the limit, thus each entry makes a new file. Eight
+    # entries need the log file and seven old files.
+    context "with the file option and more entries than the old files hold" do
+      let(:log_option) { instance_double(OtelLogging::LogOption, stdout?: false) }
+      let(:config) do
+        instance_double(
+          Rails::Application::Configuration,
+          default_log_file: File.new(log_path, "a").tap { |file| file.sync = true },
+          log_file_size: 10
+        )
+      end
+
+      before do
+        logger = log_destination.logger(->(_severity, _time, _progname, message) { "entry: #{message}\n" })
+        1.upto(8) { |number| logger.warn("text #{number}") }
+      end
+
+      after { FileUtils.remove_entry(File.dirname(log_path)) }
+
+      it "keeps five old files" do
+        expect(Dir["#{log_path}.*"]).to match_array(%w[0 1 2 3 4].map { |number| "#{log_path}.#{number}" })
+      end
+
+      it "keeps the newest entry in the log file" do
+        expect(File.read(log_path)).to eq("entry: text 8\n")
+      end
+
+      it "keeps the oldest entry of the old files in the last old file" do
+        expect(File.read("#{log_path}.4")).to eq("entry: text 3\n")
       end
     end
 

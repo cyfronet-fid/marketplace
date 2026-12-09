@@ -16,6 +16,32 @@ describe SentryHelper, :backend do
     end
   end
 
+  context "with an empty SENTRY_DSN" do
+    before do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:fetch).and_call_original
+      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("")
+      allow(helper).to receive(:current_user).and_return(nil)
+    end
+
+    it "gives no tags" do
+      expect(helper.sentry_browser_tags).to be_nil
+    end
+  end
+
+  context "with SENTRY_DSN=false" do
+    before do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:fetch).and_call_original
+      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("false")
+      allow(helper).to receive(:current_user).and_return(nil)
+    end
+
+    it "gives no tags" do
+      expect(helper.sentry_browser_tags).to be_nil
+    end
+  end
+
   context "with SENTRY_DSN and no signed-in user" do
     before do
       allow(ENV).to receive(:[]).and_call_original

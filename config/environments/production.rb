@@ -23,8 +23,11 @@ Rails.application.configure do
   # config.require_master_key = true
 
   # Disable serving static files from the `/public` folder by default since
-  # Apache or NGINX already handles this.
-  config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"].present?
+  # Apache or NGINX already handles this. RAILS_SERVE_STATIC_FILES=true turns
+  # the static files on. Without the variable, with an empty value or with
+  # false, the static files are off.
+  config.public_file_server.enabled =
+    ActiveModel::Type::Boolean.new.cast(ENV.fetch("RAILS_SERVE_STATIC_FILES", false)) || false
 
   # Compress CSS using a preprocessor.
   # config.assets.css_compressor = :sass
@@ -83,17 +86,10 @@ Rails.application.configure do
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
-  # With RAILS_LOG_FORMAT=json, config/application.rb builds the logger, the
-  # log formatter and the request entries. Without the variable, the log has
-  # text lines without tags, and an instance needs no log collector. The
-  # default formatter keeps the PID and the time. The lines go to
-  # log/production.log, or to the output of the process with
-  # RAILS_LOG_TO_STDOUT=true (lib/otel_logging/log_destination.rb).
-  log_option = OtelLogging::LogOption.new(ENV)
-  unless log_option.json?
-    config.log_formatter = Logger::Formatter.new
-    config.logger = OtelLogging::LogDestination.new(log_option, config).logger(config.log_formatter)
-  end
+  # config/application.rb builds the logger, the log formatter and the request
+  # entries. By default the JSON entries go to log/production.jsonl, and an
+  # instance needs no log collector. With RAILS_LOG_TO_STDOUT=true the entries
+  # go to the output of the process.
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false

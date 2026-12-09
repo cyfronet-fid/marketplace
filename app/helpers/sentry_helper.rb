@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 # Meta tags that configure the browser Sentry SDK
-# (app/javascript/app/sentry.js). The helper gives no tags when SENTRY_DSN
-# is not set, the same switch as config/initializers/sentry.rb.
+# (app/javascript/app/sentry.js). The helper gives no tags without
+# SENTRY_DSN, with an empty value or with false, the same switch as
+# config/initializers/sentry.rb.
 module SentryHelper
   def sentry_browser_tags
     dsn = ENV.fetch("SENTRY_DSN", nil)
-    return if dsn.blank?
+    return unless ActiveModel::Type::Boolean.new.cast(dsn)
 
     tags = [
       tag.meta(name: "sentry-dsn", content: dsn),

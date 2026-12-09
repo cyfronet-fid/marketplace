@@ -86,8 +86,8 @@ class Jms::Subscriber
     end
   end
 
-  # The entries go to the Rails logger, thus the entries have the destination
-  # and the format of the log option (lib/otel_logging/log_option.rb).
+  # The entries go to the Rails logger, thus the entries are JSON objects and
+  # have the destination of the log option (lib/otel_logging/log_option.rb).
   def initialize(config_file_path = nil, logger: Rails.logger)
     @logger = logger
     @config_file_path = config_file_path

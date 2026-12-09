@@ -44,50 +44,25 @@ pidfile ENV.fetch("PIDFILE", "tmp/pids/server.pid")
 # Allow puma to be restarted by `rails restart` command.
 plugin :tmp_restart
 
-# With JSON log entries (lib/otel_logging/log_option.rb), the Puma log has the
-# same JSON entries as the Rails log (config/application.rb). Rails is not
-# loaded here.
-require_relative "../lib/otel_logging/log_option"
+# In each environment the Puma log has the same JSON entries as the Rails log
+# (config/application.rb). Rails is not loaded here. Puma always writes its
+# entries to the output of the process, not to the log file.
+require_relative "../lib/otel_logging/json_formatter"
+require_relative "../lib/otel_logging/resource"
 
-# The environment of Rails is RAILS_ENV. Without RAILS_ENV, the environment of
-# Rails is the environment of Puma: Puma sets RACK_ENV after it reads this
-# file. The environment of Puma is the value of the option `-e`. Without the
-# option, the environment of Puma is the value of the `environment` call above.
-# Puma::Configuration#environment is not available while Puma reads this file.
-puma_environment = ENV.fetch("RAILS_ENV") { @config._options[:environment] }
-puma_local = %w[development test].include?(puma_environment)
-# A direct start of Puma (`bundle exec puma`) reads this file before Rails
-# loads the .env files. The .env files are loaded here too, in the order of
-# dotenv-rails, thus Puma and Rails select the same log option. A value from
-# the environment of the process has precedence over a value from a file. The
-# dotenv gem is in the development and test groups only.
-if puma_local
-  require "dotenv"
-
-  Dotenv.load(
-    *[
-      ".env.#{puma_environment}.local",
-      (".env.local" unless puma_environment == "test"),
-      ".env.#{puma_environment}",
-      ".env"
-    ].compact.map { |file| File.expand_path("../#{file}", __dir__) }
-  )
-end
-if OtelLogging::LogOption.new(ENV).json?
-  require_relative "../lib/otel_logging/json_formatter"
-  require_relative "../lib/otel_logging/resource"
-
-  puma_log_formatter =
-    OtelLogging::JsonFormatter.new(contexts: [OtelLogging::Resource.from_env(ENV, service_name: "web")])
-  log_formatter { |message| puma_log_formatter.entry("INFO", Time.now.utc, message) }
-end
+puma_log_formatter =
+  OtelLogging::JsonFormatter.new(contexts: [OtelLogging::Resource.from_env(ENV, service_name: "web")])
+log_formatter { |message| puma_log_formatter.entry("INFO", Time.now.utc, message) }
 
 require "sentry-ruby"
 
-# The hook is necessary only when PUMA_KILLER_ENABLE is set. Without workers
-# Puma does not run the hook and writes a warning as a text line, not as a log
-# entry.
-if ENV.key?("PUMA_KILLER_ENABLE")
+# The hook is necessary only with PUMA_KILLER_ENABLE=true. Without the
+# variable, with an empty value or with false, the worker killer is off.
+# Without workers Puma does not run the hook and writes a warning as a text
+# line, not as a log entry.
+require "active_model"
+
+if ActiveModel::Type::Boolean.new.cast(ENV.fetch("PUMA_KILLER_ENABLE", nil))
   before_fork do
     require "puma_worker_killer"
 

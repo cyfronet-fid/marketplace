@@ -9,7 +9,7 @@ require_relative "../../../lib/otel_logging/sidekiq_logger"
 RSpec.describe OtelLogging::SidekiqLogger do
   let(:sidekiq_config) { Sidekiq::Config.new }
   let(:outputs) { { output: StringIO.new, error_output: StringIO.new } }
-  let(:log_path) { File.join(Dir.mktmpdir, "production.log") }
+  let(:log_path) { File.join(Dir.mktmpdir, "production.jsonl") }
   let(:application_logger) do
     config = instance_double(Rails::Application::Configuration, log_file_size: nil)
     allow(config).to receive(:default_log_file) { File.new(log_path, "a").tap { |file| file.sync = true } }

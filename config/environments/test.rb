@@ -11,10 +11,9 @@ require "rack_session_access/capybara"
 # OpenTelemetry SDK (config/initializers/opentelemetry.rb) stay off. dotenv
 # loads the .env files before this file.
 #
-# By default the log entries are the text lines of the default logger of
-# Rails, in log/test.log. With RAILS_LOG_FORMAT=json and
-# RAILS_LOG_TO_STDOUT=true the specs run with the JSON logger: JSON entries
-# on the output of the process (config/application.rb).
+# The specs run with the JSON logger (config/application.rb). By default the
+# JSON entries go to log/test.jsonl. With RAILS_LOG_TO_STDOUT=true the entries
+# go to the output of the process.
 %w[SENTRY_DSN OTEL_EXPORTER_OTLP_ENDPOINT].each { |name| ENV.delete(name) }
 
 # The test environment is used exclusively to run your application's

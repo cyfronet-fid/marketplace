@@ -82,10 +82,10 @@ ARG MARKETPLACE_VARIANT
 ARG CUSTOMIZATION_PATH
 
 # Setting environment variables
-# The image does not set RAILS_LOG_FORMAT and RAILS_LOG_TO_STDOUT: Rails
-# writes text lines to log/production.log in the container. An instance with
-# a log collector sets RAILS_LOG_FORMAT=json and RAILS_LOG_TO_STDOUT=true: the
-# collector reads the JSON entries from the output of the container.
+# The image does not set RAILS_LOG_TO_STDOUT: Rails writes the JSON log
+# entries to log/production.jsonl in the container, with rotation. An
+# instance with a log collector sets RAILS_LOG_TO_STDOUT=true: the collector
+# reads the JSON entries from the output of the container.
 ENV RAILS_ENV=production \
     RACK_ENV=production \
     MARKETPLACE_VARIANT=${MARKETPLACE_VARIANT} \
