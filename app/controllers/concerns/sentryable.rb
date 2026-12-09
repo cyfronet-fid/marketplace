@@ -11,9 +11,8 @@ module Sentryable
     Sentry.set_user(id: current_user.id, uid: current_user.uid) if current_user
   end
 
-  # The same switch as config/initializers/sentry.rb: without the variable,
-  # with an empty value or with false, Sentry is off.
+  # config/initializers/sentry.rb sets the value from SENTRY_DSN.
   def sentry_enabled?
-    ActiveModel::Type::Boolean.new.cast(ENV.fetch("SENTRY_DSN", nil))
+    Rails.configuration.sentry_enabled
   end
 end

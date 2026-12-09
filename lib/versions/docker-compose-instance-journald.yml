@@ -3,12 +3,23 @@
 # the containers at a deploy. deploy-multi.sh adds this file to each compose
 # call. Docker Desktop has no journald, so the local deploy does not use it.
 #   journalctl CONTAINER_NAME=mp-multitenancy-pl-web-1 --since yesterday
+#
+# The journal gets the output of a container only. Without
+# RAILS_LOG_TO_STDOUT=true, Rails and Sidekiq write the log entries to
+# log/production.jsonl in the container, and the file goes away with the
+# container. Thus the web container and the worker container set the
+# variable here. The value here has precedence over a value in the env file
+# of the instance.
 x-journald: &journald
   logging:
     driver: journald
+x-journald-app: &journald-app
+  <<: *journald
+  environment:
+    - RAILS_LOG_TO_STDOUT=true
 services:
-  web: *journald
-  worker: *journald
+  web: *journald-app
+  worker: *journald-app
   db: *journald
   el: *journald
   redis: *journald

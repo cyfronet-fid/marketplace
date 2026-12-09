@@ -37,4 +37,12 @@ RSpec.describe OtelLogging::LogOption do
       expect(log_option).not_to be_stdout
     end
   end
+
+  context "when RAILS_LOG_TO_STDOUT has spaces only" do
+    let(:env) { { "RAILS_LOG_TO_STDOUT" => "  " } }
+
+    it "selects the file option" do
+      expect(log_option).not_to be_stdout
+    end
+  end
 end

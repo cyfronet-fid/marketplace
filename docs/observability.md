@@ -72,10 +72,11 @@ The application reads the value of the three variables that select the
 signals, not only the presence of the variable:
 
 - `RAILS_LOG_TO_STDOUT`: use `true` or `false`. The values `0` and `off`
-  are equal to `false`. An empty value is equal to no variable. Each other
-  value is equal to `true`.
+  are equal to `false`. An empty value and a value of spaces only are equal
+  to no variable. Each other value is equal to `true`.
 - `SENTRY_DSN` and `OTEL_EXPORTER_OTLP_ENDPOINT`: the values `false`, `0`
-  and `off` and an empty value turn the signal off, as no variable does.
+  and `off`, an empty value and a value of spaces only turn the signal off,
+  as no variable does.
   Each other value must be the DSN or the address. The value `true` gives no
   destination: the application sends nothing.
 
@@ -438,11 +439,14 @@ Limits of the SQL spans:
 
 The Sentry integration is on in every environment that has the DSN of a
 Sentry project in `SENTRY_DSN` (`config/initializers/sentry.rb`). Without
-the variable, with an empty value or with `false`, the integration is off.
-Sentry does not need tracing and does not need a log collector. The test
-environment removes the variable. The server and the browser report to the
-same Sentry project. The browser gets the DSN from the meta tags of the page
-(`app/javascript/app/sentry.js`).
+the variable, with an empty value, with spaces only or with `false`, the
+integration is off. Sentry does not need tracing and does not need a log
+collector. The test environment removes the variable.
+
+The initializer is the only reader of the switch. The initializer sets
+`config.sentry_enabled`, and the controllers and the views read the value.
+The server and the browser report to the same Sentry project. The browser
+gets the DSN from the meta tags of the page (`app/javascript/app/sentry.js`).
 
 All variants and all instances report to one Sentry project. Four fields
 tell the events apart:

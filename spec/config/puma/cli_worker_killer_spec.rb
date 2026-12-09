@@ -59,6 +59,25 @@ RSpec.describe Puma::CLI do
       end
     end
 
+    context "with spaces only in PUMA_KILLER_ENABLE" do
+      before do
+        system(
+          { "PUMA_KILLER_ENABLE" => "  " },
+          RbConfig.ruby,
+          "-e",
+          script,
+          chdir: Rails.root.to_s,
+          out: output_path,
+          err: File::NULL,
+          exception: true
+        )
+      end
+
+      it "does not add the hook of the worker killer" do
+        expect(output).to end_with("before_fork hooks: 0\n")
+      end
+    end
+
     context "with PUMA_KILLER_ENABLE=false" do
       before do
         system(

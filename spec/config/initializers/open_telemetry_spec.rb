@@ -37,6 +37,20 @@ RSpec.describe OpenTelemetry do
       end
     end
 
+    context "with spaces only in OTEL_EXPORTER_OTLP_ENDPOINT" do
+      before do
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with("OTEL_EXPORTER_OTLP_ENDPOINT", nil).and_return("  ")
+        allow(OpenTelemetry::SDK).to receive(:configure)
+
+        load Rails.root.join("config/initializers/opentelemetry.rb").to_s
+      end
+
+      it "does not start the tracing" do
+        expect(OpenTelemetry::SDK).not_to have_received(:configure)
+      end
+    end
+
     context "with OTEL_EXPORTER_OTLP_ENDPOINT=false" do
       before do
         allow(ENV).to receive(:fetch).and_call_original

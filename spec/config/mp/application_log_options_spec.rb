@@ -11,6 +11,12 @@ require "tmpdir"
 # and log/test.log. The token in the two entries identifies the entries of one
 # process. The level of the entries is WARN: the test environment does not
 # write the entries below the level.
+#
+# Each context gives a value to RAILS_LOG_TO_STDOUT. The new process loads the
+# .env files, and dotenv does not change a variable that the process has. The
+# empty value has the result of no variable. Thus a value in a .env file of
+# the developer does not change the result of an example. The spec of
+# OtelLogging::LogOption has the example without the variable.
 RSpec.describe Mp::Application do
   let(:token) { SecureRandom.hex(8) }
   let(:output_path) { File.join(Dir.mktmpdir, "output.log") }
@@ -39,10 +45,10 @@ RSpec.describe Mp::Application do
       Rails.logger.warn("rails #{token}")
     RUBY
 
-    context "without RAILS_LOG_TO_STDOUT" do
+    context "with an empty RAILS_LOG_TO_STDOUT" do
       before do
         system(
-          { "RAILS_LOG_TO_STDOUT" => nil },
+          { "RAILS_LOG_TO_STDOUT" => "" },
           RbConfig.ruby,
           "-e",
           script,
@@ -121,7 +127,7 @@ RSpec.describe Mp::Application do
     context "with RAILS_LOG_FORMAT=text" do
       before do
         system(
-          { "RAILS_LOG_TO_STDOUT" => nil, "RAILS_LOG_FORMAT" => "text" },
+          { "RAILS_LOG_TO_STDOUT" => "", "RAILS_LOG_FORMAT" => "text" },
           RbConfig.ruby,
           "-e",
           script,
@@ -153,10 +159,10 @@ RSpec.describe Mp::Application do
       Rails.logger.warn("rails #{token}")
     RUBY
 
-    context "without RAILS_LOG_TO_STDOUT" do
+    context "with an empty RAILS_LOG_TO_STDOUT" do
       before do
         system(
-          { "RAILS_LOG_TO_STDOUT" => nil },
+          { "RAILS_LOG_TO_STDOUT" => "" },
           RbConfig.ruby,
           "-e",
           script,

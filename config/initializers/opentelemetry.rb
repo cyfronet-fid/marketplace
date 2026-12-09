@@ -2,12 +2,12 @@
 
 # Tracing (OpenTelemetry), in every environment that has the address of an
 # OTLP collector in OTEL_EXPORTER_OTLP_ENDPOINT. Without the variable, with an
-# empty value or with false, the tracing is off. The test environment removes
-# the variable (config/environments/test.rb). By default the development
+# empty value, with spaces only or with false, the tracing is off. The test
+# environment removes the variable (config/environments/test.rb). By default the development
 # environment has no value in the variable. The SDK reads the OTEL_*
 # variables: the endpoint, the protocol and the sampler. The tracing does not
 # need Sentry.
-if ActiveModel::Type::Boolean.new.cast(ENV.fetch("OTEL_EXPORTER_OTLP_ENDPOINT", nil))
+if ActiveModel::Type::Boolean.new.cast(ENV.fetch("OTEL_EXPORTER_OTLP_ENDPOINT", nil).presence)
   require "opentelemetry/sdk"
   require "opentelemetry/exporter/otlp"
   require "opentelemetry/instrumentation/rack"

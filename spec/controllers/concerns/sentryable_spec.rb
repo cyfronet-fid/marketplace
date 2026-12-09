@@ -2,6 +2,9 @@
 
 require "rails_helper"
 
+# The concern reads sentry_enabled of the configuration. The spec of
+# config/initializers/sentry.rb has the values of SENTRY_DSN that turn the
+# switch on and off.
 RSpec.describe Sentryable, :backend, type: :controller do
   concern = described_class
 
@@ -17,10 +20,9 @@ RSpec.describe Sentryable, :backend, type: :controller do
     end
   end
 
-  context "without SENTRY_DSN" do
+  context "with Sentry off" do
     before do
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return(nil)
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(false)
       allow(Sentry).to receive(:set_user)
 
       get :index
@@ -31,38 +33,9 @@ RSpec.describe Sentryable, :backend, type: :controller do
     end
   end
 
-  context "with an empty SENTRY_DSN" do
+  context "with Sentry on" do
     before do
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("")
-      allow(Sentry).to receive(:set_user)
-
-      get :index
-    end
-
-    it "does not give the user to Sentry" do
-      expect(Sentry).not_to have_received(:set_user)
-    end
-  end
-
-  context "with SENTRY_DSN=false" do
-    before do
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("false")
-      allow(Sentry).to receive(:set_user)
-
-      get :index
-    end
-
-    it "does not give the user to Sentry" do
-      expect(Sentry).not_to have_received(:set_user)
-    end
-  end
-
-  context "with a DSN in SENTRY_DSN" do
-    before do
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("https://key@sentry.example/1")
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(true)
       allow(Sentry).to receive(:set_user)
 
       get :index

@@ -57,12 +57,13 @@ log_formatter { |message| puma_log_formatter.entry("INFO", Time.now.utc, message
 require "sentry-ruby"
 
 # The hook is necessary only with PUMA_KILLER_ENABLE=true. Without the
-# variable, with an empty value or with false, the worker killer is off.
+# variable, with an empty value, with spaces only or with false, the worker
+# killer is off.
 # Without workers Puma does not run the hook and writes a warning as a text
 # line, not as a log entry.
 require "active_model"
 
-if ActiveModel::Type::Boolean.new.cast(ENV.fetch("PUMA_KILLER_ENABLE", nil))
+if ActiveModel::Type::Boolean.new.cast(ENV.fetch("PUMA_KILLER_ENABLE", nil).presence)
   before_fork do
     require "puma_worker_killer"
 

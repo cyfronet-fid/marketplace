@@ -7,9 +7,9 @@ module OtelLogging
   # JSON objects (lib/otel_logging/json_formatter.rb). The variable
   # RAILS_LOG_TO_STDOUT selects the destination of the entries:
   #
-  # - Without the variable, or with false, the file option applies: the
-  #   entries go to the log file of the environment. An instance with the
-  #   file option needs no log collector.
+  # - Without the variable, with an empty value, with spaces only or with
+  #   false, the file option applies: the entries go to the log file of the
+  #   environment. An instance with the file option needs no log collector.
   # - With true, the output option applies: the entries go to the output of
   #   the process. A log collector reads the output and sends the entries to
   #   the log store of Grafana.
@@ -20,7 +20,7 @@ module OtelLogging
 
     # The log entries go to the output of the process.
     def stdout?
-      ActiveModel::Type::Boolean.new.cast(@env["RAILS_LOG_TO_STDOUT"]) || false
+      ActiveModel::Type::Boolean.new.cast(@env["RAILS_LOG_TO_STDOUT"].presence) || false
     end
   end
 end

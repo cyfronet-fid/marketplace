@@ -1,13 +1,20 @@
 # frozen_string_literal: true
 
 # Error tracking (Sentry), in every environment that has the DSN of a Sentry
-# project in SENTRY_DSN. Without the variable, with an empty value or with
-# false, Sentry is off. The test environment removes the variable
+# project in SENTRY_DSN. Without the variable, with an empty value, with
+# spaces only or with false, Sentry is off. The test environment removes the
+# variable
 # (config/environments/test.rb). By default the development environment has
 # no SENTRY_DSN: Rails shows the error in the browser and in the log, and the
 # application sends the error to no server. Sentry does not need the tracing
 # or a log collector.
-if ActiveModel::Type::Boolean.new.cast(ENV.fetch("SENTRY_DSN", nil))
+#
+# This file is the only reader of the switch. Sentryable and SentryHelper read
+# sentry_enabled of the configuration.
+Rails.application.config.sentry_enabled =
+  ActiveModel::Type::Boolean.new.cast(ENV.fetch("SENTRY_DSN", nil).presence) || false
+
+if Rails.application.config.sentry_enabled
   require "sentry-ruby"
   require_relative "../../lib/otel_logging/sentry_trace_tag"
   require_relative "../../lib/otel_logging/sentry_trace_tag_middleware"
