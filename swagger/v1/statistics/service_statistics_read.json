@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "The all-time statistics of one Service or Datasource. The field names are the ones ESS uses, and a figure that ESS also sends is the same.",
+  "description": "The all-time statistics of one Service or Datasource. The field names are the ones ESS uses, and a figure that ESS also sends is the same; usage_counts_unique_views is the one ESS doesn't send.",
   "properties": {
     "pid": {
       "type": "string",
@@ -28,6 +28,12 @@
       "description": "Views: displays of the Service's page, read from Matomo. null when this Node doesn't track Views (Matomo or its view sync is off), which differs from 0, no Views.",
       "example": 1250
     },
+    "usage_counts_unique_views": {
+      "type": "integer",
+      "nullable": true,
+      "description": "Unique views: visits with at least one View of the Service, read from Matomo. A visit that shows the page several times counts once. This counts visits, not people: tracking is cookieless, so one person visiting on two days counts twice. ESS doesn't send it. null when this Node doesn't track Views (Matomo or its view sync is off), which differs from 0, no visits.",
+      "example": 610
+    },
     "usage_counts_downloads": {
       "type": "integer",
       "description": "Orders: Project items whose Offer required an order when they were created, internal or external, in any status. Open access Project items aren't Orders.",
@@ -40,6 +46,7 @@
     "service_opinion_count",
     "project_items_count",
     "usage_counts_views",
+    "usage_counts_unique_views",
     "usage_counts_downloads"
   ],
   "additionalProperties": false

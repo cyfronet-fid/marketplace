@@ -51,15 +51,23 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
       response 200, "a page of statistics found" do
         schema "$ref" => "statistics/service_statistics_index.json"
 
-        let!(:visible) { [create(:service), create(:datasource), create(:service, status: :errored)] }
+        # 3 visits of the Service on one synced day, none of the others.
+        let!(:visible) do
+          [create(:service), create(:datasource), create(:service, status: :errored)].tap do |services|
+            services.first.view_statistics.create!(date: Date.new(2026, 11, 9), views: 5, visits: 3)
+          end
+        end
+
+        let(:expected) do
+          visible.zip([3, 0, 0]).map do |service, unique_views|
+            a_hash_including("pid" => service.pid, "usage_counts_unique_views" => unique_views)
+          end
+        end
 
         before { create(:service, status: :draft) }
 
         run_test! do |response|
-          expect(response.parsed_body).to match(
-            "statistics" => visible.map { |service| a_hash_including("pid" => service.pid) },
-            "next_from_id" => nil
-          )
+          expect(response.parsed_body).to match("statistics" => expected, "next_from_id" => nil)
         end
       end
 
@@ -132,6 +140,22 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         let(:pids) { Array.new(101) { |n| "21.T15999/#{n}" } }
 
         run_test! { |response| expect(response.parsed_body).to eq("error" => "'pid' must hold at most 100 PIDs") }
+      end
+
+      response 200, "a page without Views or unique views when Matomo is off", document: false do
+        schema "$ref" => "statistics/service_statistics_index.json"
+
+        let(:matomo) { Matomo::Configuration.new("MP_MATOMO_ENABLED" => "false") }
+
+        before do
+          create(:service, usage_counts_views: 1250)
+            .view_statistics.create!(date: Date.new(2026, 11, 9), views: 1250, visits: 7)
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body["statistics"].sole)
+            .to include("usage_counts_views" => nil, "usage_counts_unique_views" => nil)
+        end
       end
 
       response 200, "a page of the maximum limit", document: false do
@@ -231,19 +255,22 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         schema "$ref" => "statistics/service_statistics_read.json"
 
         # Two Offers, two Orders, one open access Project item, which is no
-        # Order, an Opinion and 1250 Views.
+        # Order, an Opinion, 1250 Views and 7 visits over two synced days.
         let(:pid) do
           create(:service, pid: "21.T15999/abc", usage_counts_views: 1250).tap do |service|
             orders = create_list(:project_item, 2, offer: create(:offer, service:))
             create(:project_item, offer: create(:open_access_offer, service:))
             create(:service_opinion, project_item: orders.first)
+            service.view_statistics.create!(date: Date.new(2026, 11, 8), views: 900, visits: 3)
+            service.view_statistics.create!(date: Date.new(2026, 11, 9), views: 350, visits: 4)
           end.pid
         end
 
         run_test! do |response|
           expect(response.parsed_body).to eq(
             "pid" => "21.T15999/abc", "offers_count" => 2, "service_opinion_count" => 1,
-            "project_items_count" => 3, "usage_counts_views" => 1250, "usage_counts_downloads" => 2
+            "project_items_count" => 3, "usage_counts_views" => 1250, "usage_counts_unique_views" => 7,
+            "usage_counts_downloads" => 2
           )
         end
       end
@@ -264,13 +291,19 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
           "MP_MATOMO_SITE_ID" => "12"
         }
       }.each do |reason, env|
-        response 200, "statistics found without Views when #{reason}", document: false do
+        response 200, "statistics found without Views or unique views when #{reason}", document: false do
           schema "$ref" => "statistics/service_statistics_read.json"
 
           let(:matomo) { Matomo::Configuration.new(env) }
-          let(:pid) { create(:service, usage_counts_views: 1250).pid }
+          let(:pid) do
+            create(:service, usage_counts_views: 1250).tap do |service|
+              service.view_statistics.create!(date: Date.new(2026, 11, 9), views: 1250, visits: 7)
+            end.pid
+          end
 
-          run_test! { |response| expect(response.parsed_body).to include("usage_counts_views" => nil) }
+          run_test! do |response|
+            expect(response.parsed_body).to include("usage_counts_views" => nil, "usage_counts_unique_views" => nil)
+          end
         end
       end
 

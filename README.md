@@ -858,10 +858,14 @@ X-User-Token: <token>
 ```
 
 It returns `offers_count`, `service_opinion_count`, `project_items_count`,
-`usage_counts_views` and `usage_counts_downloads`, all-time, with the
-figures ESS sends. `usage_counts_downloads` counts Orders.
-`usage_counts_views` is `null` while the Node doesn't sync Views from Matomo
-(`MP_MATOMO_ENABLED` or `MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
+`usage_counts_views`, `usage_counts_unique_views` and
+`usage_counts_downloads`, all-time, with the figures ESS sends.
+`usage_counts_downloads` counts Orders. `usage_counts_unique_views`, which
+ESS doesn't send, counts the visits with at least one View of the Service:
+visits, not people, as tracking is cookieless. `usage_counts_views` and
+`usage_counts_unique_views` are `null` while the Node doesn't sync Views
+from Matomo (`MP_MATOMO_ENABLED` or `MP_MATOMO_TOKEN_AUTH` not set, see
+[Matomo](#matomo)).
 The OpenAPI document is `/api_docs/swagger/v1/statistics_swagger.json`.
 
 The API works the same on every variant, with nothing to configure. Any
