@@ -18,6 +18,23 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
   # Any user: the Statistics API needs no role.
   let(:"X-User-Token") { create(:user).authentication_token }
 
+  # The Service 21.T15999/history. From the day before a range of 2027-01-10
+  # to 2027-01-20 through the day after: an Order, 5 Views and 2 visits on
+  # each of those days.
+  shared_context "with a Service with a history" do
+    before do
+      offer = create(:offer, service: create(:service, pid: "21.T15999/history"))
+      [Date.new(2027, 1, 9), Date.new(2027, 1, 10), Date.new(2027, 1, 20), Date.new(2027, 1, 21)].each do |day|
+        create(:project_item, offer:, created_at: day.to_time(:utc))
+        offer.service.view_statistics.create!(date: day, views: 5, visits: 2)
+      end
+    end
+  end
+
+  date_format = { type: :string, format: :date, example: "2027-01-31" }
+  start_date_description = "Count from this day on, in UTC, YYYY-MM-DD. Without it, from the beginning."
+  end_date_description = "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+
   path "/api/v1/statistics/services" do
     get "lists the statistics of Services, a page at a time" do
       tags "Service statistics"
@@ -47,6 +64,8 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
                 },
                 description: "Only the Services with these PIDs, 100 at most. A PID that the Node doesn't publish " \
                              "(no published or errored Service has it) is left out of the page, with no error."
+      parameter name: :start_date, in: :query, required: false, schema: date_format, description: start_date_description
+      parameter name: :end_date, in: :query, required: false, schema: date_format, description: end_date_description
 
       response 200, "a page of statistics found" do
         schema "$ref" => "statistics/service_statistics_index.json"
@@ -166,13 +185,67 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         run_test!
       end
 
-      response 400, "from_id, limit or pid[] not valid" do
+      response 200, "a page of statistics for a date range found", document: false do
+        schema "$ref" => "statistics/service_statistics_index.json"
+
+        let(:start_date) { "2027-01-10" }
+        let(:end_date) { "2027-01-20" }
+
+        include_context "with a Service with a history"
+
+        run_test! do |response|
+          expect(response.parsed_body["statistics"].sole).to include(
+            "project_items_count" => 2, "usage_counts_views" => 10, "usage_counts_unique_views" => 4,
+            "usage_counts_downloads" => 2
+          )
+        end
+      end
+
+      response 400, "from_id, limit, pid[], start_date or end_date not valid" do
         schema "$ref" => "error.json"
 
         let(:limit) { 1001 }
 
         run_test! do |response|
           expect(response.parsed_body).to eq("error" => "'limit' must be an integer from 1 to 1000")
+        end
+      end
+
+      response 400, "an end_date before the start_date", document: false do
+        schema "$ref" => "error.json"
+
+        let(:start_date) { "2027-01-10" }
+        let(:end_date) { "2027-01-09" }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq("error" => "'end_date' must not be before 'start_date'")
+        end
+      end
+
+      response 200, "a page without Views for a range before the first tracked day", document: false do
+        schema "$ref" => "statistics/service_statistics_index.json"
+
+        let(:end_date) { "2027-01-08" }
+
+        include_context "with a Service with a history"
+
+        run_test! do |response|
+          expect(response.parsed_body["statistics"].sole).to include(
+            "usage_counts_views" => nil, "usage_counts_unique_views" => nil, "usage_counts_downloads" => 0
+          )
+        end
+      end
+
+      response 400, "a limit and a start_date not valid", document: false do
+        schema "$ref" => "error.json"
+
+        let(:limit) { 0 }
+        let(:start_date) { "2027-02-30" }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq(
+            "error" => "'limit' must be an integer from 1 to 1000; 'start_date' must be a date as YYYY-MM-DD"
+          )
         end
       end
 
@@ -235,6 +308,52 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
     end
   end
 
+  # rswag sends start_date and end_date only as the strings it documents.
+  {
+    "/api/v1/statistics/services" => ->(response) { response.parsed_body["statistics"].sole },
+    "/api/v1/statistics/services/21.T15999/history" => ->(response) { response.parsed_body }
+  }.each do |url, figures|
+    context "with GET #{url}" do
+      let(:headers) { { "X-User-Token" => create(:user).authentication_token } }
+
+      include_context "with a Service with a history"
+
+      {
+        { start_date: "2027-1-10" } => "'start_date' must be a date as YYYY-MM-DD",
+        { start_date: ["2027-01-10"] } => "'start_date' must be a date as YYYY-MM-DD",
+        { end_date: { "a" => "2027-01-10" } } => "'end_date' must be a date as YYYY-MM-DD",
+        { start_date: "x", end_date: "y" } =>
+          "'start_date' must be a date as YYYY-MM-DD; 'end_date' must be a date as YYYY-MM-DD"
+      }.each do |query, error|
+        it "refuses #{CGI.unescape(query.to_query)} with a 400" do
+          get(url, params: query, headers:)
+
+          expect(response).to have_http_status(:bad_request).and have_attributes(parsed_body: { "error" => error })
+        end
+      end
+
+      it "counts a range of one day" do
+        get(url, params: { start_date: "2027-01-10", end_date: "2027-01-10" }, headers:)
+
+        expect(figures.call(response)).to include("project_items_count" => 1, "usage_counts_views" => 5)
+      end
+
+      it "takes blank dates as missing" do
+        get(url, params: { start_date: "", end_date: "" }, headers:)
+
+        expect(figures.call(response)).to include("project_items_count" => 4, "usage_counts_unique_views" => 8)
+      end
+
+      it "gives zeros for a range in the future" do
+        get(url, params: { start_date: "2999-01-01" }, headers:)
+
+        expect(figures.call(response)).to include(
+          "project_items_count" => 0, "usage_counts_views" => 0, "usage_counts_unique_views" => 0
+        )
+      end
+    end
+  end
+
   # Without Accept: application/json too, which rswag always sends.
   it "refuses a request without a token with a 401, not a redirect to the sign-in page" do
     get "/api/v1/statistics/services"
@@ -250,6 +369,8 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
       tags "Service statistics"
       produces "application/json"
       security [authentication_token: []]
+      parameter name: :start_date, in: :query, required: false, schema: date_format, description: start_date_description
+      parameter name: :end_date, in: :query, required: false, schema: date_format, description: end_date_description
 
       response 200, "statistics found" do
         schema "$ref" => "statistics/service_statistics_read.json"
@@ -272,6 +393,51 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
             "project_items_count" => 3, "usage_counts_views" => 1250, "usage_counts_unique_views" => 7,
             "usage_counts_downloads" => 2
           )
+        end
+      end
+
+      response 200, "statistics for a date range found", document: false do
+        schema "$ref" => "statistics/service_statistics_read.json"
+
+        include_context "with a Service with a history"
+
+        let(:pid) { "21.T15999/history" }
+        let(:start_date) { "2027-01-10" }
+        let(:end_date) { "2027-01-20" }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq(
+            "pid" => "21.T15999/history", "offers_count" => 1, "service_opinion_count" => 0, "project_items_count" => 2,
+            "usage_counts_views" => 10, "usage_counts_unique_views" => 4, "usage_counts_downloads" => 2
+          )
+        end
+      end
+
+      response 200, "statistics without Views for a range before the first tracked day", document: false do
+        schema "$ref" => "statistics/service_statistics_read.json"
+
+        include_context "with a Service with a history"
+
+        let(:pid) { "21.T15999/history" }
+        let(:end_date) { "2027-01-08" }
+
+        run_test! do |response|
+          expect(response.parsed_body).to include(
+            "usage_counts_views" => nil, "usage_counts_unique_views" => nil, "usage_counts_downloads" => 0
+          )
+        end
+      end
+
+      response 400, "start_date or end_date not valid" do
+        schema "$ref" => "error.json"
+
+        include_context "with a Service with a history"
+
+        let(:pid) { "21.T15999/history" }
+        let(:start_date) { "2027-02-30" }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq("error" => "'start_date' must be a date as YYYY-MM-DD")
         end
       end
 

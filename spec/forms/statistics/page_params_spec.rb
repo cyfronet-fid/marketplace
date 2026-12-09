@@ -53,4 +53,52 @@ RSpec.describe Statistics::PageParams, :backend do
 
     expect(page_params.errors.attribute_names).to eq(%i[from_id limit pids])
   end
+
+  it "reads start_date and end_date of the query as the range of days, both included" do
+    query = ActionController::Parameters.new(start_date: "2027-01-10", end_date: "2027-01-20")
+
+    expect(described_class.from_query(query)).to be_valid
+      .and have_attributes(dates: Date.new(2027, 1, 10)..Date.new(2027, 1, 20))
+  end
+
+  it "accepts a range of one day" do
+    query = ActionController::Parameters.new(start_date: "2027-01-10", end_date: "2027-01-10")
+
+    expect(described_class.from_query(query)).to be_valid
+  end
+
+  it "leaves the range open on the side of a missing or blank date, and gives none without dates" do
+    queries = [
+      { start_date: "2027-01-10" }, { start_date: "", end_date: "2027-01-20" }, { start_date: "", end_date: "" }
+    ]
+
+    expect(queries.map { |query| described_class.from_query(ActionController::Parameters.new(query)).dates })
+      .to eq([Date.new(2027, 1, 10).., ..Date.new(2027, 1, 20), nil])
+  end
+
+  {
+    { start_date: "2027-1-10" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "2027-02-30" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "2027-13-01" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "10.01.2027" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "20270110" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "2027-01-10T00:00:00Z" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: ["2027-01-10"] } => "'start_date' must be a date as YYYY-MM-DD",
+    { end_date: { "a" => "2027-01-10" } } => "'end_date' must be a date as YYYY-MM-DD",
+    { end_date: "yesterday" } => "'end_date' must be a date as YYYY-MM-DD",
+    { start_date: "2027-01-10", end_date: "2027-01-09" } => "'end_date' must not be before 'start_date'"
+  }.each do |query, message|
+    it "refuses #{CGI.unescape(query.to_query)}" do
+      page_params = described_class.from_query(ActionController::Parameters.new(query)).tap(&:validate)
+
+      expect(page_params.errors.map(&:message)).to eq([message])
+    end
+  end
+
+  it "tells every value of the query that isn't valid, the dates included" do
+    query = ActionController::Parameters.new(from_id: "-1", limit: "0", start_date: "x", end_date: "y")
+
+    expect(described_class.from_query(query).tap(&:validate).errors.attribute_names)
+      .to eq(%i[from_id limit start_date end_date])
+  end
 end

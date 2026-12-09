@@ -136,3 +136,10 @@ en:
             pids:
               not_a_list: "'pid' must be a list of PIDs: pid[]=…&pid[]=…"
               too_long: "'pid' must hold at most %{count} PIDs"
+        statistics/range_params:
+          attributes:
+            start_date:
+              invalid: "'start_date' must be a date as YYYY-MM-DD"
+            end_date:
+              invalid: "'end_date' must be a date as YYYY-MM-DD"
+              before_start_date: "'end_date' must not be before 'start_date'"

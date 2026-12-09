@@ -852,21 +852,42 @@ The Resource Catalogue (RC) reads the statistics of each Service of a Node,
 Datasources included, by PID:
 
 ```text
-GET /api/v1/statistics/services/{pid}
-GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…
+GET /api/v1/statistics/services/{pid}?start_date=2027-01-01&end_date=2027-01-31
+GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…&start_date=…&end_date=…
 X-User-Token: <token>
 ```
 
 It returns `offers_count`, `service_opinion_count`, `project_items_count`,
 `usage_counts_views`, `usage_counts_unique_views` and
-`usage_counts_downloads`, all-time, with the figures ESS sends.
-`usage_counts_downloads` counts Orders. `usage_counts_unique_views`, which
-ESS doesn't send, counts the visits with at least one View of the Service:
-visits, not people, as tracking is cookieless. `usage_counts_views` and
-`usage_counts_unique_views` are `null` while the Node doesn't sync Views
-from Matomo (`MP_MATOMO_ENABLED` or `MP_MATOMO_TOKEN_AUTH` not set, see
-[Matomo](#matomo)).
+`usage_counts_downloads`. `usage_counts_downloads` counts Orders.
+`usage_counts_unique_views`, which ESS doesn't send, counts the visits with
+at least one View of the Service: visits, not people, as tracking is
+cookieless. `usage_counts_views` and `usage_counts_unique_views` are `null`
+while the Node doesn't sync Views from Matomo (`MP_MATOMO_ENABLED` or
+`MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
 The OpenAPI document is `/api_docs/swagger/v1/statistics_swagger.json`.
+
+Without dates, the figures are all-time, the same as ESS sends. With
+`start_date`, `end_date` or both, as `YYYY-MM-DD`, they count what happened
+from the first through the last day, both included, in UTC:
+
+- Project items and Orders by the Project item's creation, Opinions by
+  their own, and Views and unique views by the day they were synced for;
+- `offers_count` stays the current number;
+- Views and unique views are `null` for a range that ends before the first
+  day for which the Node has synced Views of any record, and for any range
+  while it has synced none.
+
+A blank date counts as missing. A malformed date, or an `end_date` before
+the `start_date`, gets a `400`. Mind these limits of the data:
+
+- Views are complete up to yesterday, as the view sync runs at night; the
+  other figures are live.
+- Days that a failed sync missed show `0` Views until they are backfilled.
+- A day of Views is a day in the Matomo site's time zone; the other figures
+  use UTC.
+- Deleting a user or Project deletes its Project items, so past counts can
+  fall.
 
 The API works the same on every variant, with nothing to configure. Any
 valid user token reads it; no role is needed.
