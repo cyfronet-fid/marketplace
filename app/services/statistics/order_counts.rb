@@ -8,18 +8,21 @@ module Statistics
   # order type, so a later change to its Offer doesn't change past counts.
   # Statistics::CountsByService tells which Service an Order counts toward.
   class OrderCounts < ApplicationService
-    # With created_in, a range of dates, only the Orders created on those days.
-    def initialize(services, created_in: nil)
+    # With created_in, a range of dates, only the Orders created on those days;
+    # with per, a Statistics::Periods, those of each period.
+    def initialize(services, created_in: nil, per: nil)
       super()
       @services = services
       @created_in = created_in
+      @per = per
     end
 
-    # { service id => Orders }, 0 for a Service without any, in one query.
+    # { service id => Orders }, 0 for a Service without any, in one query;
+    # with per, { service id => [Orders of each period] }.
     # ProjectItem.orderable doesn't fit: it filters on an Offer status that
     # Project items don't have.
     def call
-      CountsByService.call(@services, ProjectItem.order_required.joins(:offer), created_in: @created_in)
+      CountsByService.call(@services, ProjectItem.order_required.joins(:offer), created_in: @created_in, per: @per)
     end
   end
 end

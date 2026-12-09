@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # The Statistics API (ADR-0007 D33–D42): the Service statistics of this Node,
-# by PID, for the Resource Catalogue, all-time or over a range of dates.
+# by PID, for the Resource Catalogue, all-time or over a range of dates, with
+# a series by interval on request.
 # ::Statistics::ServiceStatistics builds the figures; this controller handles
 # paging, filters, dates and errors.
 class Api::V1::Statistics::ServicesController < Api::V1::ApplicationController
@@ -17,7 +18,8 @@ class Api::V1::Statistics::ServicesController < Api::V1::ApplicationController
     page = services.first(@page_params.limit)
 
     render json: {
-      statistics: ::Statistics::ServiceStatistics.call(page, dates: @page_params.dates),
+      statistics: ::Statistics::ServiceStatistics.call(page, dates: @page_params.dates,
+                                                             periods: @page_params.periods),
       next_from_id: (page.last.id if services.size > @page_params.limit)
     }
   end
@@ -27,7 +29,8 @@ class Api::V1::Statistics::ServicesController < Api::V1::ApplicationController
     service = visible_services.find_by(pid: params[:id])
     return render json: { error: "Service not found" }, status: :not_found if service.nil?
 
-    render json: ::Statistics::ServiceStatistics.call([service], dates: @range_params.dates).sole
+    render json: ::Statistics::ServiceStatistics.call([service], dates: @range_params.dates,
+                                                                 periods: @range_params.periods).sole
   end
 
   private

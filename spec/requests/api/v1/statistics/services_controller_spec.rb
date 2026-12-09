@@ -34,6 +34,11 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
   date_format = { type: :string, format: :date, example: "2027-01-31" }
   start_date_description = "Count from this day on, in UTC, YYYY-MM-DD. Without it, from the beginning."
   end_date_description = "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+  interval_format = { type: :string, enum: %w[day week month year] }
+  interval_description =
+    "Also give each Service a series of the figures, but offers_count, by calendar day, week from Monday, month " \
+    "or year. Needs start_date; the first period starts on it, and the last ends on end_date or today, whichever " \
+    "is earlier. At most 366 periods."
 
   path "/api/v1/statistics/services" do
     get "lists the statistics of Services, a page at a time" do
@@ -50,7 +55,7 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
                 in: :query,
                 type: :integer,
                 required: false,
-                description: "Services on a page, 100 by default and 1000 at most"
+                description: "Services on a page, 100 by default and 1000 at most, or 100 at most with interval"
       parameter name: "pid[]",
                 getter: :pids,
                 in: :query,
@@ -66,6 +71,8 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
                              "(no published or errored Service has it) is left out of the page, with no error."
       parameter name: :start_date, in: :query, required: false, schema: date_format, description: start_date_description
       parameter name: :end_date, in: :query, required: false, schema: date_format, description: end_date_description
+      parameter name: :interval, in: :query, required: false, schema: interval_format,
+                description: interval_description
 
       response 200, "a page of statistics found" do
         schema "$ref" => "statistics/service_statistics_index.json"
@@ -201,7 +208,62 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         end
       end
 
-      response 400, "from_id, limit, pid[], start_date or end_date not valid" do
+      # Up to today, 2027-01-20, as end_date defaults to it.
+      context "with interval" do
+        around { |example| travel_to(Time.utc(2027, 1, 20, 12)) { example.run } }
+
+        let(:start_date) { "2027-01-10" }
+        let(:interval) { "week" }
+
+        include_context "with a Service with a history"
+
+        response 200, "a page of statistics with a series by interval found", document: false do
+          schema "$ref" => "statistics/service_statistics_index.json"
+
+          # Besides 21.T15999/history, a Service without activity and an unknown PID.
+          let(:pids) { ["21.T15999/history", create(:service, pid: "21.T15999/quiet").pid, "21.T15999/unknown"] }
+
+          # The same periods for both, from 2027-01-10, a Sunday.
+          run_test! do |response|
+            series = response.parsed_body["statistics"].to_h { |entry| [entry["pid"], entry["series"]] }
+
+            expect(series.transform_values { |entries| entries.pluck("period_start", "usage_counts_downloads") }).to eq(
+              "21.T15999/history" => [["2027-01-10", 1], ["2027-01-11", 0], ["2027-01-18", 1]],
+              "21.T15999/quiet" => [["2027-01-10", 0], ["2027-01-11", 0], ["2027-01-18", 0]]
+            )
+          end
+        end
+
+        response 200, "a page of 100 with interval", document: false do
+          schema "$ref" => "statistics/service_statistics_index.json"
+
+          let(:limit) { 100 }
+
+          run_test!
+        end
+
+        response 400, "a limit above 100 with interval", document: false do
+          schema "$ref" => "error.json"
+
+          let(:limit) { 101 }
+
+          run_test! do |response|
+            expect(response.parsed_body).to eq("error" => "'limit' must be an integer from 1 to 100")
+          end
+        end
+      end
+
+      response 200, "a page of statistics without a series without interval", document: false do
+        schema "$ref" => "statistics/service_statistics_index.json"
+
+        let(:start_date) { "2027-01-10" }
+
+        include_context "with a Service with a history"
+
+        run_test! { |response| expect(response.parsed_body["statistics"].sole).not_to have_key("series") }
+      end
+
+      response 400, "from_id, limit, pid[], start_date, end_date or interval not valid" do
         schema "$ref" => "error.json"
 
         let(:limit) { 1001 }
@@ -344,6 +406,85 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         expect(figures.call(response)).to include("project_items_count" => 4, "usage_counts_unique_views" => 8)
       end
 
+      context "with interval" do
+        around { |example| travel_to(Time.utc(2028, 12, 31, 12)) { example.run } }
+
+        # By week from 2027-01-10, a Sunday, through 2027-01-20, a Wednesday.
+        let(:weekly_statistics) do
+          {
+            "pid" => "21.T15999/history", "offers_count" => 1, "service_opinion_count" => 0,
+            "project_items_count" => 2, "usage_counts_views" => 10, "usage_counts_unique_views" => 4,
+            "usage_counts_downloads" => 2,
+            "series" => [
+              { "period_start" => "2027-01-10", "service_opinion_count" => 0, "project_items_count" => 1,
+                "usage_counts_views" => 5, "usage_counts_unique_views" => 2, "usage_counts_downloads" => 1 },
+              { "period_start" => "2027-01-11", "service_opinion_count" => 0, "project_items_count" => 0,
+                "usage_counts_views" => 0, "usage_counts_unique_views" => 0, "usage_counts_downloads" => 0 },
+              { "period_start" => "2027-01-18", "service_opinion_count" => 0, "project_items_count" => 1,
+                "usage_counts_views" => 5, "usage_counts_unique_views" => 2, "usage_counts_downloads" => 1 }
+            ]
+          }
+        end
+
+        {
+          { start_date: "2027-01-10", interval: "hour" } => "'interval' must be day, week, month or year",
+          { start_date: "2027-01-10", interval: ["day"] } => "'interval' must be day, week, month or year",
+          { end_date: "2027-01-20", interval: "day" } => "'interval' needs a 'start_date'",
+          { start_date: "2027-12-31", interval: "day" } =>
+            "'interval' must give at most 366 periods from 'start_date' to 'end_date' or today"
+        }.each do |query, error|
+          it "refuses #{CGI.unescape(query.to_query)} with a 400" do
+            get(url, params: query, headers:)
+
+            expect(response).to have_http_status(:bad_request).and have_attributes(parsed_body: { "error" => error })
+          end
+        end
+
+        it "accepts 366 periods, not counting the days after today" do
+          get(url, params: { start_date: "2028-01-01", end_date: "2029-12-31", interval: "day" }, headers:)
+
+          expect(figures.call(response)["series"].size).to eq(366)
+        end
+
+        it "takes a blank interval as missing" do
+          get(url, params: { start_date: "2027-01-10", interval: "" }, headers:)
+
+          expect(figures.call(response)).not_to have_key("series")
+        end
+
+        it "gives the totals and a series by week, the same on both endpoints" do
+          get(url, params: { start_date: "2027-01-10", end_date: "2027-01-20", interval: "week" }, headers:)
+
+          expect(figures.call(response)).to eq(weekly_statistics)
+        end
+
+        it "gives no Views or unique views in the periods before the first tracked day" do
+          get(url, params: { start_date: "2027-01-07", end_date: "2027-01-09", interval: "day" }, headers:)
+
+          expect(figures.call(response)["series"].pluck("usage_counts_views", "usage_counts_unique_views"))
+            .to eq([[nil, nil], [nil, nil], [5, 2]])
+        end
+
+        it "gives an empty series for a range in the future" do
+          get(url, params: { start_date: "2029-01-01", interval: "month" }, headers:)
+
+          expect(figures.call(response)["series"]).to eq([])
+        end
+      end
+
+      context "with interval when Matomo is off" do
+        around { |example| travel_to(Time.utc(2028, 12, 31, 12)) { example.run } }
+
+        let(:matomo) { Matomo::Configuration.new("MP_MATOMO_ENABLED" => "false") }
+
+        it "gives no Views or unique views in any period" do
+          get(url, params: { start_date: "2027-01-10", end_date: "2027-01-20", interval: "week" }, headers:)
+
+          expect(figures.call(response)["series"].pluck("usage_counts_views", "usage_counts_unique_views"))
+            .to eq([[nil, nil]] * 3)
+        end
+      end
+
       it "gives zeros for a range in the future" do
         get(url, params: { start_date: "2999-01-01" }, headers:)
 
@@ -371,6 +512,8 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
       security [authentication_token: []]
       parameter name: :start_date, in: :query, required: false, schema: date_format, description: start_date_description
       parameter name: :end_date, in: :query, required: false, schema: date_format, description: end_date_description
+      parameter name: :interval, in: :query, required: false, schema: interval_format,
+                description: interval_description
 
       response 200, "statistics found" do
         schema "$ref" => "statistics/service_statistics_read.json"
@@ -428,7 +571,25 @@ RSpec.describe Api::V1::Statistics::ServicesController, swagger_doc: "v1/statist
         end
       end
 
-      response 400, "start_date or end_date not valid" do
+      # Up to today, 2027-01-20, as end_date defaults to it.
+      response 200, "statistics with a series by interval found", document: false do
+        schema "$ref" => "statistics/service_statistics_read.json"
+
+        around { |example| travel_to(Time.utc(2027, 1, 20, 12)) { example.run } }
+
+        include_context "with a Service with a history"
+
+        let(:pid) { "21.T15999/history" }
+        let(:start_date) { "2027-01-10" }
+        let(:interval) { "week" }
+
+        run_test! do |response|
+          expect(response.parsed_body["series"].pluck("period_start", "usage_counts_views"))
+            .to eq([["2027-01-10", 5], ["2027-01-11", 0], ["2027-01-18", 5]])
+        end
+      end
+
+      response 400, "start_date, end_date or interval not valid" do
         schema "$ref" => "error.json"
 
         include_context "with a Service with a history"

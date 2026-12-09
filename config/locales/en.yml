@@ -143,3 +143,7 @@ en:
             end_date:
               invalid: "'end_date' must be a date as YYYY-MM-DD"
               before_start_date: "'end_date' must not be before 'start_date'"
+            interval:
+              inclusion: "'interval' must be day, week, month or year"
+              without_start_date: "'interval' needs a 'start_date'"
+              too_many_periods: "'interval' must give at most %{count} periods from 'start_date' to 'end_date' or today"

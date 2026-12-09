@@ -852,8 +852,8 @@ The Resource Catalogue (RC) reads the statistics of each Service of a Node,
 Datasources included, by PID:
 
 ```text
-GET /api/v1/statistics/services/{pid}?start_date=2027-01-01&end_date=2027-01-31
-GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…&start_date=…&end_date=…
+GET /api/v1/statistics/services/{pid}?start_date=2027-01-01&interval=week
+GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…&start_date=…&end_date=…&interval=…
 X-User-Token: <token>
 ```
 
@@ -878,8 +878,28 @@ from the first through the last day, both included, in UTC:
   day for which the Node has synced Views of any record, and for any range
   while it has synced none.
 
-A blank date counts as missing. A malformed date, or an `end_date` before
-the `start_date`, gets a `400`. Mind these limits of the data:
+With `interval`, `day`, `week`, `month` or `year`, each Service also gets a
+`series`: one entry per period, oldest first, with `period_start` and the
+figures but `offers_count`, counted by the same rules. The top-level figures
+stay the totals of the range. Without `interval`, there is no `series`.
+
+- Periods follow the calendar, with weeks from Monday. The first starts on
+  `start_date`: by month from 2027-01-15, the periods start on 2027-01-15,
+  2027-02-01 and so on.
+- The last period ends on `end_date` or today, in UTC, whichever is earlier;
+  `end_date` defaults to today. A range entirely in the future has an empty
+  `series`.
+- Periods without activity are included, with zeros. Views and unique views
+  are `null` in a period that ends before the first day for which the Node
+  has synced Views; the period that contains that day has numbers.
+- On the list endpoint, every Service has the same periods.
+
+A blank value counts as missing. These get a `400` naming the parameter: a
+malformed date, an `end_date` before the `start_date`, an unknown
+`interval`, an `interval` without `start_date`, and, with `interval`, more
+than 366 periods, not counting the days after today, or a `limit` above 100.
+Without `interval`, the `limit` maximum stays 1000. Mind these limits of the
+data:
 
 - Views are complete up to yesterday, as the view sync runs at night; the
   other figures are live.

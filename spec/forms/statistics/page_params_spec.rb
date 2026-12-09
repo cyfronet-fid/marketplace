@@ -95,6 +95,71 @@ RSpec.describe Statistics::PageParams, :backend do
     end
   end
 
+  describe "with interval" do
+    around { |example| travel_to(Time.utc(2028, 12, 31, 23, 30)) { example.run } }
+
+    it "reads interval of the query, and takes a blank one as missing" do
+      queries = [{ start_date: "2027-01-10", interval: "week" }, { start_date: "2027-01-10", interval: "" }]
+
+      expect(queries.map { |query| described_class.from_query(ActionController::Parameters.new(query)) })
+        .to all(be_valid).and(contain_exactly(have_attributes(interval: "week"), have_attributes(interval: nil)))
+    end
+
+    {
+      { start_date: "2027-01-10", interval: "hour" } => "'interval' must be day, week, month or year",
+      { start_date: "2027-01-10", interval: ["day"] } => "'interval' must be day, week, month or year",
+      { start_date: "2027-01-10", interval: "hour", limit: "500" } => "'interval' must be day, week, month or year",
+      { interval: "day" } => "'interval' needs a 'start_date'",
+      { end_date: "2027-01-20", interval: "day" } => "'interval' needs a 'start_date'",
+      { start_date: "2027-01-01", interval: "day" } =>
+        "'interval' must give at most 366 periods from 'start_date' to 'end_date' or today",
+      { start_date: "2027-12-31", end_date: "2028-12-31", interval: "day" } =>
+        "'interval' must give at most 366 periods from 'start_date' to 'end_date' or today",
+      { start_date: "1662-12-31", interval: "year" } =>
+        "'interval' must give at most 366 periods from 'start_date' to 'end_date' or today",
+      { start_date: "2027-01-10", interval: "month", limit: "101" } => "'limit' must be an integer from 1 to 100"
+    }.each do |query, message|
+      it "refuses #{CGI.unescape(query.to_query)}" do
+        page_params = described_class.from_query(ActionController::Parameters.new(query)).tap(&:validate)
+
+        expect(page_params.errors.map(&:message)).to eq([message])
+      end
+    end
+
+    [
+      { start_date: "2028-01-01", interval: "day" },
+      { start_date: "2028-01-01", end_date: "2999-01-01", interval: "day" },
+      { start_date: "1663-07-01", interval: "year" },
+      { start_date: "2027-01-10", interval: "month", limit: "100" }
+    ].each do |query|
+      it "accepts #{CGI.unescape(query.to_query)}" do
+        expect(described_class.from_query(ActionController::Parameters.new(query))).to be_valid
+      end
+    end
+
+    it "accepts a range entirely in the future, with no periods" do
+      query = ActionController::Parameters.new(start_date: "2029-01-01", interval: "day")
+
+      expect(described_class.from_query(query)).to be_valid.and have_attributes(periods: [])
+    end
+
+    it "keeps the maximum limit of 1000 without interval" do
+      query = ActionController::Parameters.new(start_date: "2027-01-10", limit: "1000")
+
+      expect(described_class.from_query(query)).to be_valid
+    end
+
+    it "ends the range today without end_date" do
+      query = ActionController::Parameters.new(start_date: "2028-12-01", interval: "week")
+
+      expect(described_class.from_query(query).dates).to eq(Date.new(2028, 12, 1)..Date.new(2028, 12, 31))
+    end
+
+    it "gives no periods without interval" do
+      expect(described_class.from_query(ActionController::Parameters.new(start_date: "2027-01-10")).periods).to be_nil
+    end
+  end
+
   it "tells every value of the query that isn't valid, the dates included" do
     query = ActionController::Parameters.new(from_id: "-1", limit: "0", start_date: "x", end_date: "y")
 

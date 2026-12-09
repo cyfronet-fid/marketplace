@@ -78,7 +78,8 @@ RSpec.configure do |config|
         description:
           "Service statistics of this Node for the Resource Catalogue, by PID. Any user token reads them; " \
           "no role is needed. Without start_date and end_date, the figures are all-time and match the ones ESS " \
-          "sends; with them, they count what happened from start_date through end_date."
+          "sends; with them, they count what happened from start_date through end_date. With interval, each " \
+          "Service also gets a series of the figures by period."
       },
       paths: {},
       components: {

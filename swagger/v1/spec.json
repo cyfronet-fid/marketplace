@@ -2568,7 +2568,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Services on a page, 100 by default and 1000 at most",
+            "description": "Services on a page, 100 by default and 1000 at most, or 100 at most with interval",
             "schema": {
               "type": "integer"
             }
@@ -2607,6 +2607,21 @@
               "example": "2027-01-31"
             },
             "description": "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "description": "Also give each Service a series of the figures, but offers_count, by calendar day, week from Monday, month or year. Needs start_date; the first period starts on it, and the last ends on end_date or today, whichever is earlier. At most 366 periods."
           }
         ],
         "responses": {
@@ -2621,7 +2636,7 @@
             }
           },
           "400": {
-            "description": "from_id, limit, pid[], start_date or end_date not valid",
+            "description": "from_id, limit, pid[], start_date, end_date or interval not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2687,6 +2702,21 @@
               "example": "2027-01-31"
             },
             "description": "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "description": "Also give each Service a series of the figures, but offers_count, by calendar day, week from Monday, month or year. Needs start_date; the first period starts on it, and the last ends on end_date or today, whichever is earlier. At most 366 periods."
           }
         ],
         "responses": {
@@ -2701,7 +2731,7 @@
             }
           },
           "400": {
-            "description": "start_date or end_date not valid",
+            "description": "start_date, end_date or interval not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -5253,7 +5283,7 @@
       },
       "statistics_service_statistics_read": {
         "type": "object",
-        "description": "The statistics of one Service or Datasource: all-time without start_date and end_date, or what happened from start_date through end_date. The field names are the ones ESS uses. Without dates, a figure that ESS also sends is the same; usage_counts_unique_views is the one ESS doesn't send.",
+        "description": "The statistics of one Service or Datasource: all-time without start_date and end_date, or what happened from start_date through end_date. With interval, also a series of the same figures by period. The field names are the ones ESS uses. Without dates, a figure that ESS also sends is the same; usage_counts_unique_views is the one ESS doesn't send.",
         "properties": {
           "pid": {
             "type": "string",
@@ -5278,7 +5308,7 @@
           "usage_counts_views": {
             "type": "integer",
             "nullable": true,
-            "description": "Views: displays of the Service's page, read from Matomo every night, so complete up to yesterday. With dates, those on those days, in the Matomo site's time zone. null when this Node doesn't track Views (Matomo or its view sync is off), which differs from 0, no Views. With dates, also null when the range ends before the first day for which this Node has synced Views, or when it has synced none yet.",
+            "description": "Views: displays of the Service's page, read from Matomo every night, so complete up to yesterday. With dates, those on those days, in the Matomo site's time zone. null when this Node doesn't track Views (Matomo or its view sync is off), which differs from 0, no Views. With dates, also null when the range, or in series the period, ends before the first day for which this Node has synced Views, or when it has synced none yet.",
             "example": 1250
           },
           "usage_counts_unique_views": {
@@ -5291,6 +5321,58 @@
             "type": "integer",
             "description": "Orders: Project items whose Offer required an order when they were created, internal or external, in any status. Open access Project items aren't Orders. With dates, those created on those days, in UTC.",
             "example": 17
+          },
+          "series": {
+            "type": "array",
+            "description": "Sent only with interval: one entry per period, oldest first, periods without activity included. Every Service of a response has the same periods. The first starts on start_date; the last ends on end_date or today, in UTC, whichever is earlier, so a range entirely in the future has an empty series. offers_count isn't in it, as past values aren't stored.",
+            "items": {
+              "type": "object",
+              "description": "The figures of one period, counted as the ones of the range: from period_start through the day before the next period_start, or through the last day of the series.",
+              "properties": {
+                "period_start": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "The first day of the period: start_date for the first period, then the first day of a calendar day, week from Monday, month or year.",
+                  "example": "2027-02-01"
+                },
+                "service_opinion_count": {
+                  "type": "integer",
+                  "description": "Opinions given in the period, in UTC.",
+                  "example": 1
+                },
+                "project_items_count": {
+                  "type": "integer",
+                  "description": "Project items created in the period, in UTC.",
+                  "example": 4
+                },
+                "usage_counts_views": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Views in the period, in the Matomo site's time zone. null when this Node doesn't track Views, when the period ends before the first day for which this Node has synced Views, or when it has synced none yet. A period that contains that day has a number.",
+                  "example": 42
+                },
+                "usage_counts_unique_views": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Unique views in the period, in the Matomo site's time zone. null whenever usage_counts_views is null.",
+                  "example": 20
+                },
+                "usage_counts_downloads": {
+                  "type": "integer",
+                  "description": "Orders created in the period, in UTC.",
+                  "example": 3
+                }
+              },
+              "required": [
+                "period_start",
+                "service_opinion_count",
+                "project_items_count",
+                "usage_counts_views",
+                "usage_counts_unique_views",
+                "usage_counts_downloads"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
