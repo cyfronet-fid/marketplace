@@ -562,10 +562,6 @@ We are currently using the following ENV variables:
 - `MP_VERSION` (Optional) - the application's version
   (default taken from the file `./VERSION`)
 - `PORT` (Optional) - http server port (default 5000)
-- `RAILS_SERVE_STATIC_FILES` (Optional) - `true` makes the application serve
-  the files of the `public` directory in the production environment. Without
-  the variable, with an empty value or with `false`, the application does not
-  serve the files. The Docker image sets `true`.
 - `PUMA_KILLER_ENABLE` (Optional) - `true` turns on the worker killer of
   Puma (`config/puma.rb`). Without the variable, with an empty value or with
   `false`, the worker killer is off.

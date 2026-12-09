@@ -23,11 +23,8 @@ Rails.application.configure do
   # config.require_master_key = true
 
   # Disable serving static files from the `/public` folder by default since
-  # Apache or NGINX already handles this. RAILS_SERVE_STATIC_FILES=true turns
-  # the static files on. Without the variable, with an empty value or with
-  # false, the static files are off.
-  config.public_file_server.enabled =
-    ActiveModel::Type::Boolean.new.cast(ENV.fetch("RAILS_SERVE_STATIC_FILES", false)) || false
+  # Apache or NGINX already handles this.
+  config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"].present?
 
   # Compress CSS using a preprocessor.
   # config.assets.css_compressor = :sass
