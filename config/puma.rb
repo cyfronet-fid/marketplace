@@ -49,7 +49,12 @@ plugin :tmp_restart
 # loaded here.
 require_relative "../lib/otel_logging/log_option"
 
-puma_environment = ENV.fetch("RAILS_ENV", "development")
+# The environment of Rails is RAILS_ENV. Without RAILS_ENV, the environment of
+# Rails is the environment of Puma: Puma sets RACK_ENV after it reads this
+# file. The environment of Puma is the value of the option `-e`. Without the
+# option, the environment of Puma is the value of the `environment` call above.
+# Puma::Configuration#environment is not available while Puma reads this file.
+puma_environment = ENV.fetch("RAILS_ENV") { @config._options[:environment] }
 puma_local = %w[development test].include?(puma_environment)
 # A direct start of Puma (`bundle exec puma`) reads this file before Rails
 # loads the .env files. The .env files are loaded here too, in the order of
