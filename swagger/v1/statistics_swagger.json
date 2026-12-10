@@ -3,7 +3,7 @@
   "info": {
     "title": "EOSC Marketplace Statistics API",
     "version": "v1",
-    "description": "Service statistics of this Node for the Resource Catalogue, by PID. Any user token reads them; no role is needed. The figures are all-time and match the ones ESS sends."
+    "description": "Service statistics of this Node for the Resource Catalogue, by PID. Any user token reads them; no role is needed. Without start_date and end_date, the figures are all-time and match the ones ESS sends; with them, they count what happened from start_date through end_date. With interval, each Service also gets a series of the figures by period."
   },
   "paths": {
     "/api/v1/statistics/services": {
@@ -31,7 +31,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Services on a page, 100 by default and 1000 at most",
+            "description": "Services on a page, 100 by default and 1000 at most, or 100 at most with interval",
             "schema": {
               "type": "integer"
             }
@@ -48,6 +48,43 @@
               "maxItems": 100
             },
             "description": "Only the Services with these PIDs, 100 at most. A PID that the Node doesn't publish (no published or errored Service has it) is left out of the page, with no error."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-01-31"
+            },
+            "description": "Count from this day on, in UTC, YYYY-MM-DD. Without it, from the beginning."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-01-31"
+            },
+            "description": "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "description": "Also give each Service a series of the figures, but offers_count, by calendar day, week from Monday, month or year. Needs start_date; the first period starts on it, and the last ends on end_date or today, whichever is earlier. At most 366 periods."
           }
         ],
         "responses": {
@@ -62,7 +99,7 @@
             }
           },
           "400": {
-            "description": "from_id, limit or pid[] not valid",
+            "description": "from_id, limit, pid[], start_date, end_date or interval not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -106,6 +143,45 @@
             "authentication_token": []
           }
         ],
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-01-31"
+            },
+            "description": "Count from this day on, in UTC, YYYY-MM-DD. Without it, from the beginning."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-01-31"
+            },
+            "description": "Count through this day, in UTC, YYYY-MM-DD; not before start_date. Without it, up to now."
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "description": "Also give each Service a series of the figures, but offers_count, by calendar day, week from Monday, month or year. Needs start_date; the first period starts on it, and the last ends on end_date or today, whichever is earlier. At most 366 periods."
+          }
+        ],
         "responses": {
           "200": {
             "description": "statistics found",
@@ -113,6 +189,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "statistics/service_statistics_read.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "start_date, end_date or interval not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error.json"
                 }
               }
             }

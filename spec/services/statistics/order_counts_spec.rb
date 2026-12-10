@@ -107,4 +107,52 @@ RSpec.describe Statistics::OrderCounts do
 
     it("counts the Orders of each") { is_expected.to eq(service.id => 1, other.id => 2) }
   end
+
+  describe "with created_in" do
+    subject(:order_counts) { described_class.call(services, created_in:) }
+
+    before do
+      offer = create(:offer, service:)
+      [
+        Time.utc(2027, 1, 9, 23, 59, 59), Time.utc(2027, 1, 10),
+        Time.utc(2027, 1, 20, 23, 59, 59), Time.utc(2027, 1, 21)
+      ].each { |created_at| create(:project_item, offer:, created_at:) }
+    end
+
+    {
+      Date.new(2027, 1, 10)..Date.new(2027, 1, 20) => 2,
+      Date.new(2027, 1, 10).. => 3,
+      ..Date.new(2027, 1, 20) => 3
+    }.each do |dates, count|
+      context "with #{dates}" do
+        let(:created_in) { dates }
+
+        it("counts the Orders created on those days, in UTC") { is_expected.to eq(service.id => count) }
+      end
+    end
+  end
+
+  describe "with per" do
+    subject(:order_counts) { described_class.call(services, per:) }
+
+    let(:per) do
+      Statistics::Periods.of(Date.new(2027, 1, 15)..Date.new(2027, 3, 10), "month", today: Date.new(2028, 1, 1))
+    end
+    let(:other) { create(:service, order_type: :open_access) }
+    let(:services) { [service, other] }
+
+    before do
+      offer = create(:offer, service:)
+      [
+        Time.utc(2027, 1, 14, 23, 59, 59), Time.utc(2027, 1, 15), Time.utc(2027, 1, 31, 23, 59, 59),
+        Time.utc(2027, 2, 1), Time.utc(2027, 3, 10, 23, 59, 59), Time.utc(2027, 3, 11)
+      ].each { |created_at| create(:project_item, offer:, created_at:) }
+      create(:project_item, offer: create(:offer, service: other, order_type: :open_access),
+                            created_at: Time.utc(2027, 2, 1))
+    end
+
+    it "counts the Orders of each period, oldest first, and 0 for a period without any" do
+      expect(order_counts).to eq(service.id => [2, 1, 1], other.id => [0, 0, 0])
+    end
+  end
 end

@@ -813,17 +813,62 @@ The Resource Catalogue (RC) reads the statistics of each Service of a Node,
 Datasources included, by PID:
 
 ```text
-GET /api/v1/statistics/services/{pid}
-GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…
+GET /api/v1/statistics/services/{pid}?start_date=2027-01-01&interval=week
+GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…&start_date=…&end_date=…&interval=…
 X-User-Token: <token>
 ```
 
 It returns `offers_count`, `service_opinion_count`, `project_items_count`,
-`usage_counts_views` and `usage_counts_downloads`, all-time, with the
-figures ESS sends. `usage_counts_downloads` counts Orders.
-`usage_counts_views` is `null` while the Node doesn't sync Views from Matomo
-(`MP_MATOMO_ENABLED` or `MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
+`usage_counts_views`, `usage_counts_unique_views` and
+`usage_counts_downloads`. `usage_counts_downloads` counts Orders.
+`usage_counts_unique_views`, which ESS doesn't send, counts the visits with
+at least one View of the Service: visits, not people, as tracking is
+cookieless. `usage_counts_views` and `usage_counts_unique_views` are `null`
+while the Node doesn't sync Views from Matomo (`MP_MATOMO_ENABLED` or
+`MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
 The OpenAPI document is `/api_docs/swagger/v1/statistics_swagger.json`.
+
+Without dates, the figures are all-time, the same as ESS sends. With
+`start_date`, `end_date` or both, as `YYYY-MM-DD`, they count what happened
+from the first through the last day, both included, in UTC:
+
+- Project items and Orders by the Project item's creation, Opinions by
+  their own, and Views and unique views by the day they were synced for;
+- `offers_count` stays the current number;
+- Views and unique views are `null` for a range that ends before the first
+  day for which the Node has synced Views of any record, and for any range
+  while it has synced none.
+
+With `interval`, `day`, `week`, `month` or `year`, each Service also gets a
+`series`: one entry per period, oldest first, with `period_start` and the
+figures but `offers_count`, counted by the same rules. The top-level figures
+stay the totals of the range. Without `interval`, there is no `series`.
+
+- Periods follow the calendar, with weeks from Monday. The first starts on
+  `start_date`: by month from 2027-01-15, the periods start on 2027-01-15,
+  2027-02-01 and so on.
+- The last period ends on `end_date` or today, in UTC, whichever is earlier;
+  `end_date` defaults to today. A range entirely in the future has an empty
+  `series`.
+- Periods without activity are included, with zeros. Views and unique views
+  are `null` in a period that ends before the first day for which the Node
+  has synced Views; the period that contains that day has numbers.
+- On the list endpoint, every Service has the same periods.
+
+A blank value counts as missing. These get a `400` naming the parameter: a
+malformed date, an `end_date` before the `start_date`, an unknown
+`interval`, an `interval` without `start_date`, and, with `interval`, more
+than 366 periods, not counting the days after today, or a `limit` above 100.
+Without `interval`, the `limit` maximum stays 1000. Mind these limits of the
+data:
+
+- Views are complete up to yesterday, as the view sync runs at night; the
+  other figures are live.
+- Days that a failed sync missed show `0` Views until they are backfilled.
+- A day of Views is a day in the Matomo site's time zone; the other figures
+  use UTC.
+- Deleting a user or Project deletes its Project items, so past counts can
+  fall.
 
 The API works the same on every variant, with nothing to configure. Any
 valid user token reads it; no role is needed.
