@@ -538,6 +538,28 @@ no Matomo cookies. To read the Views back without waiting for the night, run
 `bin/rails runner "Matomo::SyncViewsJob.perform_now"`. Tests never need this Matomo: `.env.test` sets
 `MP_MATOMO_ENABLED=false`, also over a `.env` that turns it on.
 
+## Credits
+
+Users can pay for Orders with Credits. Credits are off by default on every
+variant. With `CREDITS_ENABLED=true`, a user's first signed-in request
+starts their Credit period and gives them the Automatic credits, and "My
+credits" (`/credits`) shows the balance and the history of the user's Credits.
+pl and whitelabel link to it from their own user menus. On marketplace, the
+User tab of the EOSC Commons header is to link to it; the header is maintained
+outside this repository. With Credits off, the links and the page are gone and
+no balance is created.
+
+| Variable | Description | Default | Required |
+| --- | --- | --- | --- |
+| `CREDITS_ENABLED` | Set to `true` to turn Credits on | `false` | No |
+| `CREDITS_GRANT_AMOUNT` | Automatic credits each user receives for a Credit period, a whole number of at least 0 | `1000` | No |
+| `CREDITS_PERIOD_DAYS` | Length of a Credit period in days, a whole number of at least 1 | `90` | No |
+
+When `CREDITS_GRANT_AMOUNT` or `CREDITS_PERIOD_DAYS` is not a whole number in
+its range, the application refuses to boot and names the variable. Only
+`Credits::Configuration` (`lib/credits/configuration.rb`) reads these
+variables.
+
 ## Environmental variables
 
 This project can be customized via numerous environmental variables.

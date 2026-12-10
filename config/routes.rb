@@ -112,6 +112,8 @@ Rails.application.routes.draw do
   end
 
   resource :profile, only: %i[show edit update destroy]
+  # Read at each request, so switching Credits off takes the page away (404).
+  constraints(->(_) { Mp::Application.config.credits.enabled? }) { resource :credits, only: :show }
 
   resources :providers, only: %i[index show], constraints: { id: pid_format_constraint } do
     scope module: :providers do
