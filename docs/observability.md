@@ -441,7 +441,8 @@ The Sentry integration is on in every environment that has the DSN of a
 Sentry project in `SENTRY_DSN` (`config/initializers/sentry.rb`). Without
 the variable, with an empty value, with spaces only or with `false`, the
 integration is off. Sentry does not need tracing and does not need a log
-collector. The test environment removes the variable.
+collector. In the test environment, `.env.test` gives an empty value to the
+variable.
 
 The initializer is the only reader of the switch. The initializer sets
 `config.sentry_enabled`, and the controllers and the views read the value.

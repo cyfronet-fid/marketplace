@@ -2,9 +2,8 @@
 
 # Error tracking (Sentry), in every environment that has the DSN of a Sentry
 # project in SENTRY_DSN. Without the variable, with an empty value, with
-# spaces only or with false, Sentry is off. The test environment removes the
-# variable
-# (config/environments/test.rb). By default the development environment has
+# spaces only or with false, Sentry is off. In the test environment .env.test
+# gives an empty value to the variable. By default the development environment has
 # no SENTRY_DSN: Rails shows the error in the browser and in the log, and the
 # application sends the error to no server. Sentry does not need the tracing
 # or a log collector.
