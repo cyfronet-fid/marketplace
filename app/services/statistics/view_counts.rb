@@ -44,7 +44,7 @@ module Statistics
 
     def by_period(service_ids, statistics)
       counts =
-        sums(statistics, :viewable_id, @per.start_of("view_statistics.date"))
+        sums(statistics, :viewable_id, @per.start_of(ViewStatistic.arel_table[:date]))
         .to_h { |id, start, views, visits| [[id, start], Count.new(views:, visits:)] }
 
       service_ids.index_with do |id|

@@ -47,13 +47,17 @@ module Statistics
       @first_day..@last_day
     end
 
-    # SQL: the first day of the period of a date or timestamp column, in
-    # UTC, for a row on the days of the periods.
+    # SQL: the first day of the period of a date or timestamp column, an Arel
+    # attribute, in UTC, for a row on the days of the periods. Built from Arel
+    # nodes, so every value is quoted and no SQL is written by hand. Grouped,
+    # because a grouped count aliases the node it selects, and a function
+    # takes the alias on itself, into GROUP BY too.
     def start_of(column)
-      connection = ApplicationRecord.connection
-      truncated = "date_trunc(#{connection.quote(interval)}, (#{column})::timestamp)::date"
+      timestamp = Arel::Nodes::NamedFunction.new("CAST", [column.as("timestamp")])
+      truncated = Arel::Nodes::NamedFunction.new("date_trunc", [Arel::Nodes.build_quoted(interval), timestamp])
+      day = Arel::Nodes::NamedFunction.new("CAST", [truncated.as("date")])
 
-      Arel.sql("GREATEST(#{truncated}, #{connection.quote(@first_day)})")
+      Arel::Nodes::Grouping.new(Arel::Nodes::NamedFunction.new("GREATEST", [day, Arel::Nodes.build_quoted(@first_day)]))
     end
 
     private

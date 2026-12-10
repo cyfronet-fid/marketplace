@@ -34,7 +34,7 @@ module Statistics
     private
 
     def by_period(service_ids, rows)
-      counts = rows.group("offers.orderable_id", @per.start_of("#{rows.quoted_table_name}.created_at")).count
+      counts = rows.group("offers.orderable_id", @per.start_of(rows.arel_table[:created_at])).count
 
       service_ids.index_with { |id| @per.map { |period| counts.fetch([id, period.begin], 0) } }
     end
