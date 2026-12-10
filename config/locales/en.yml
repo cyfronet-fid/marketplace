@@ -122,6 +122,10 @@ en:
   activemodel:
     errors:
       models:
+        credit_adjustment:
+          attributes:
+            amount:
+              larger_than_balance: "can't deduct more than the balance"
         project_item/wizard/summary_step:
           attributes:
             project:

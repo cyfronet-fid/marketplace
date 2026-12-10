@@ -51,6 +51,17 @@ RSpec.describe User, :backend do
     end
   end
 
+  describe ".with_email" do
+    it "finds every user with the email, ignoring case and surrounding spaces" do
+      ada = create(:user, email: "ada@example.org")
+      # Saved without Devise's downcasing, as by an older import.
+      other = build(:user, email: "Ada@Example.org").tap { |user| user.save!(validate: false) }
+      create(:user, email: "bob@example.org")
+
+      expect(described_class.with_email(" ADA@example.ORG ")).to contain_exactly(ada, other)
+    end
+  end
+
   describe "#service_owner?" do
     it "is false when user does not own any services" do
       user = create(:user)
