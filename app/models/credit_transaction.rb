@@ -3,6 +3,8 @@
 # One recorded change to a Credit balance; never edited or deleted.
 class CreditTransaction < ApplicationRecord
   belongs_to :user
+  # The coordinator who made a Credit adjustment.
+  belongs_to :coordinator, class_name: "User", optional: true
 
   enum :kind,
        { grant: "grant", expiry: "expiry", charge: "charge", refund: "refund", adjustment: "adjustment" },

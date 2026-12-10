@@ -18,4 +18,18 @@ RSpec.describe CreditTransaction do
       ActiveRecord::StatementInvalid, /credit_transactions_balance_after_not_negative/
     )
   end
+
+  [nil, ""].each do |reason|
+    it "refuses a Credit adjustment with #{reason.inspect} as the reason" do
+      expect { create(:credit_transaction, :adjustment, reason:) }.to raise_error(
+        ActiveRecord::StatementInvalid, /credit_transactions_adjustment_has_reason/
+      )
+    end
+  end
+
+  it "keeps the coordinator of a Credit adjustment" do
+    adjustment = create(:credit_transaction, :adjustment)
+
+    expect { adjustment.coordinator.destroy }.to raise_error(ActiveRecord::InvalidForeignKey)
+  end
 end

@@ -549,6 +549,16 @@ User tab of the EOSC Commons header is to link to it; the header is maintained
 outside this repository. With Credits off, the links and the page are gone and
 no balance is created.
 
+Coordinators manage Credits on the "Credits" page of the backoffice
+(`/backoffice/credits`): they find a user by email and make a Credit
+adjustment with a reason. An addition becomes Added credits, which don't
+expire; a deduction takes Added credits first, then Automatic credits, and
+can't be larger than the balance. Credits can be added to a user who hasn't
+visited yet, without starting their Credit period. The user sees each Credit
+adjustment and its reason on "My credits"; coordinators also see who made it.
+Admins, executives and data administrators who aren't coordinators can't open
+the page. With Credits off, the page and its link are gone.
+
 No scheduled job renews Credits. When a Credit period has ended, the next use
 of the balance (a signed-in request, an Order or a Credit adjustment)
 expires the unspent Automatic credits, grants new ones and keeps the Added

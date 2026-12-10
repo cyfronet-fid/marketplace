@@ -44,6 +44,9 @@ class User < ApplicationRecord
   validates :uid, presence: true, unless: -> { Mp::Variant.pl? }
   validates :email, uniqueness: { case_sensitive: false }, if: -> { Mp::Variant.pl? }
 
+  # Every user with the email, ignoring case: only pl keeps emails unique.
+  scope :with_email, ->(email) { where("LOWER(email) = ?", email.strip.downcase) }
+
   # pl-marketplace dropped users.uid and reads it from the primary identity.
   def uid
     Mp::Variant.pl? ? primary_identity&.uid : super
