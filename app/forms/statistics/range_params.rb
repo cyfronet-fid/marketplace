@@ -15,6 +15,7 @@ module Statistics
     PARAMETERS = %i[start_date end_date interval].freeze
     DATES = %i[start_date end_date].freeze
     MAX_PERIODS = 366
+    DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
 
     attribute :start_date, :date
     attribute :end_date, :date
@@ -54,11 +55,12 @@ module Statistics
       DATES.each { |name| errors.add(name, :invalid) unless well_formed?(name) }
     end
 
-    # Missing, or a real day that reads back as sent: ActiveModel reads more
-    # forms than YYYY-MM-DD, and none of them reads back the same.
+    # Missing, or YYYY-MM-DD naming a real day: one that reads back as sent.
+    # ActiveModel reads more forms, some of which read back the same, such as
+    # a year of five digits or a negative one.
     def well_formed?(name)
       sent = @attributes[name.to_s].value_before_type_cast
-      sent.nil? || (sent.is_a?(String) && public_send(name)&.iso8601 == sent)
+      sent.nil? || (sent.is_a?(String) && DATE_FORMAT.match?(sent) && public_send(name)&.iso8601 == sent)
     end
 
     def end_date_not_before_start_date

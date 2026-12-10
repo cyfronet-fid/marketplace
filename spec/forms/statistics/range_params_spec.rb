@@ -36,6 +36,8 @@ RSpec.describe Statistics::RangeParams, :backend do
     { start_date: "2027-13-01" } => "'start_date' must be a date as YYYY-MM-DD",
     { start_date: "10.01.2027" } => "'start_date' must be a date as YYYY-MM-DD",
     { start_date: "20270110" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "10000-01-10" } => "'start_date' must be a date as YYYY-MM-DD",
+    { start_date: "-0001-01-10" } => "'start_date' must be a date as YYYY-MM-DD",
     { start_date: "2027-01-10T00:00:00Z" } => "'start_date' must be a date as YYYY-MM-DD",
     { start_date: ["2027-01-10"] } => "'start_date' must be a date as YYYY-MM-DD",
     { end_date: { "a" => "2027-01-10" } } => "'end_date' must be a date as YYYY-MM-DD",
