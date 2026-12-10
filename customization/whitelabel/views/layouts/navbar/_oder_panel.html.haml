@@ -9,6 +9,10 @@
     %li
       %a.dropdown-item.dropdown-profile{ href: "/profile", "data-e2e": "profile" }
         = _("Profile")
+    - if credits_enabled?
+      %li
+        %a.dropdown-item.dropdown-profile{ href: credits_path, "data-e2e": "credits" }
+          = _("Credits")
     %li
       %a.dropdown-item.dropdown-profile{ href: "/api_docs", "data-e2e": "marketplace-api" }
         = _("Marketplace API")

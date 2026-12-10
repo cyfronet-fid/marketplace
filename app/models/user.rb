@@ -34,6 +34,9 @@ class User < ApplicationRecord
   has_many :identities, class_name: "UserIdentity", dependent: :destroy, inverse_of: :user
 
   has_one :primary_identity, -> { where(primary: true) }, class_name: "UserIdentity", inverse_of: :user
+  has_one :credit_balance, dependent: :destroy
+  # Credit transactions are never deleted.
+  has_many :credit_transactions, dependent: :restrict_with_exception
 
   validates :first_name, presence: true
   validates :last_name, presence: true

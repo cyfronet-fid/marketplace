@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Credits" do
+  let(:user) { create(:user) }
+  let(:page) do
+    raise "#{request.path} answered #{response.status}" unless response.ok?
+
+    response.parsed_body
+  end
+  # The marketplace layout's user menu is the EOSC Commons header, whose links come as JSON.
+  let(:menu_links) do
+    commons_tabs = page.css("eosc-common-main-header[custom-tabs]").flat_map do |header|
+      JSON.parse(header["custom-tabs"])
+    end
+    page.css("a").pluck("href") + commons_tabs.flat_map { |tab| tab["links"].pluck("href") }
+  end
+  let(:cards) { page.css("[data-e2e='credits-card']").to_h { |card| card.css("dt, dd").map { |el| el.text.squish } } }
+  let(:history) do
+    page.css("[data-e2e='credits-history'] tbody tr").map { |row| row.css("td").map { |cell| cell.text.squish } }
+  end
+
+  context "when Credits are on" do
+    before do
+      allow(Mp::Application.config).to receive(:credits)
+        .and_return(Credits::Configuration.new("CREDITS_ENABLED" => "true"))
+    end
+
+    context "with a signed-in user's first page view" do
+      before do
+        sign_in(user)
+        get favourites_path
+      end
+
+      it "gives the Automatic credits" do
+        expect(user.reload.credit_balance).to have_attributes(automatic_amount: 1000, added_amount: 0)
+      end
+
+      it "links to My credits from the user menu" do
+        expect(menu_links).to include(credits_path)
+      end
+    end
+
+    context "with My credits a day after the first page view" do
+      before do
+        sign_in(user)
+        travel_to(Time.zone.local(2026, 12, 10, 9)) { get favourites_path }
+        # The signed-in session has timed out by then.
+        sign_in(user)
+        travel_to(Time.zone.local(2026, 12, 11, 9)) { get credits_path }
+      end
+
+      it "shows the balance, the Credits used and the days until renewal" do
+        expect(cards).to eq(
+          "Available credits" => "1000",
+          "Credits used in this period" => "0",
+          "Days until renewal" => "89"
+        )
+      end
+
+      it "shows the grant in the history" do
+        expect(history).to eq([["Automatic credits", "—", "10-12-2026", "+1000", "1000"]])
+      end
+    end
+
+    context "with a signed-out visitor" do
+      it "creates no balance" do
+        expect { get favourites_path }.not_to change(CreditBalance, :count)
+      end
+
+      it "asks to sign in for My credits" do
+        get credits_path
+
+        expect(response).to redirect_to(user_checkin_omniauth_authorize_path)
+      end
+    end
+
+    context "with Credits spent and refunded in this period" do
+      before do
+        sign_in(user)
+        get favourites_path
+        create(:credit_transaction, user:, kind: :charge, automatic_change: -300, balance_after: 700)
+        create(:credit_transaction, user:, kind: :refund, automatic_change: 100, balance_after: 800)
+        get credits_path
+      end
+
+      it "counts charges minus refunds as used" do
+        expect(cards["Credits used in this period"]).to eq("200")
+      end
+    end
+
+    context "with more transactions than fit on a page" do
+      before do
+        sign_in(user)
+        get favourites_path
+        travel(1.minute)
+        create_list(:credit_transaction, 25, user:, kind: :adjustment, added_change: 1, balance_after: 1001)
+      end
+
+      it "shows 20 transactions on the first page, the newest first" do
+        get credits_path
+
+        expect(history.map(&:first)).to eq(["Adjustment"] * 20)
+      end
+
+      it "shows the older ones on the next page" do
+        get credits_path(page: 2)
+
+        expect(history.map(&:first)).to eq((["Adjustment"] * 5) + ["Automatic credits"])
+      end
+    end
+
+    context "with another user's Credits" do
+      before do
+        create(:credit_transaction, kind: :adjustment, added_change: 50, balance_after: 50)
+        sign_in(user)
+        get credits_path
+      end
+
+      it "shows only the user's own history" do
+        expect(history.map(&:first)).to eq(["Automatic credits"])
+      end
+    end
+  end
+
+  context "when Credits are off" do
+    before { sign_in(user) }
+
+    it "creates no balance" do
+      expect { get favourites_path }.not_to change(CreditBalance, :count)
+    end
+
+    it "has no link in the user menu" do
+      get favourites_path
+
+      expect(menu_links).not_to include(credits_path)
+    end
+
+    it "has no My credits page" do
+      get credits_path
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+end

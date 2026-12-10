@@ -14,7 +14,8 @@ class ApplicationController < ActionController::Base
 
   before_action :load_root_categories!, unless: :external_search_enabled?
   before_action :welcome_popup, :report, :set_locale, :set_gettext_locale, :action, :set_variant
-  helper_method :turbo_frame_request?
+  before_action :grant_credits, if: -> { request.get? && user_signed_in? && credits_enabled? }
+  helper_method :turbo_frame_request?, :credits_enabled?
 
   protect_from_forgery
 
@@ -37,6 +38,10 @@ class ApplicationController < ActionController::Base
 
   def load_root_categories!
     @root_categories = Category.roots.order(:name)
+  end
+
+  def credits_enabled?
+    Mp::Application.config.credits.enabled?
   end
 
   def publish_user_actions_to_jms?
@@ -72,6 +77,11 @@ class ApplicationController < ActionController::Base
 
   def report
     @report = Report.new
+  end
+
+  # The first signed-in page view starts the user's Credit period.
+  def grant_credits
+    Credits::Grant.call(current_user)
   end
 
   def not_authorized_message(exception)

@@ -61,6 +61,9 @@ module ApplicationHelper
       links.push({ href: backoffice_path, caption: _("Backoffice"), "data-e2e": "backoffice" })
     end
     links.push({ href: admin_path, caption: _("Admin") }) if policy(%i[admin admin]).show?
+    if credits_enabled? && user_signed_in?
+      links.push({ href: credits_path, caption: _("Credits"), "data-e2e": "credits" })
+    end
     links.push({ href: api_docs_path, caption: "Marketplace API" })
 
     [id: "provider", name: "Provider", links: links].to_json

@@ -5,6 +5,7 @@ require_relative "boot"
 require "rails/all"
 require "humanize"
 require_relative "../lib/matomo/configuration"
+require_relative "../lib/credits/configuration"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -52,10 +53,11 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    # lib/matomo is required above: config.matomo is built before autoloading.
+    # lib/matomo and lib/credits are required above: config.matomo and config.credits
+    # are built before autoloading.
     # This file and config/puma.rb require lib/otel_logging: the log formatter
     # is built before autoloading.
-    config.autoload_lib(ignore: %w[assets matomo otel_logging tasks versions])
+    config.autoload_lib(ignore: %w[assets credits matomo otel_logging tasks versions])
 
     # Each environment writes the log entries as JSON objects, one object on
     # one line (lib/otel_logging). The application has no text log.
@@ -205,6 +207,9 @@ module Mp
 
     # Raises Matomo::Configuration::Error when MP_MATOMO_ENABLED is true without a valid URL and site ID.
     config.matomo = Matomo::Configuration.new(ENV)
+
+    # Raises Credits::Configuration::Error when CREDITS_GRANT_AMOUNT or CREDITS_PERIOD_DAYS is not a whole number.
+    config.credits = Credits::Configuration.new(ENV)
 
     config.federation_api_base_url = ENV.fetch("FEDERATION_API_BASE_URL", "http://federatedsearch.service.eosc-beyond.eu/federation/services")
     config.aggregator_type = ENV.fetch("AGGREGATOR_TYPE", "pc")

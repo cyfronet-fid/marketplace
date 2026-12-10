@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_09_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_10_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -253,6 +253,30 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_09_120000) do
     t.string "country_phone_code"
     t.index ["contactable_id"], name: "index_contacts_on_contactable_id"
     t.index ["id", "contactable_id", "contactable_type"], name: "index_contacts_on_id_and_contactable_id_and_contactable_type", unique: true
+  end
+
+  create_table "credit_balances", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "automatic_amount", default: 0, null: false
+    t.integer "added_amount", default: 0, null: false
+    t.datetime "period_started_at"
+    t.datetime "period_ends_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_credit_balances_on_user_id", unique: true
+    t.check_constraint "added_amount >= 0", name: "credit_balances_added_amount_not_negative"
+    t.check_constraint "automatic_amount >= 0", name: "credit_balances_automatic_amount_not_negative"
+  end
+
+  create_table "credit_transactions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "kind", null: false
+    t.integer "automatic_change", default: 0, null: false
+    t.integer "added_change", default: 0, null: false
+    t.integer "balance_after", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "created_at"], name: "index_credit_transactions_on_user_id_and_created_at"
+    t.check_constraint "balance_after >= 0", name: "credit_transactions_balance_after_not_negative"
   end
 
   create_table "data_administrators", force: :cascade do |t|
@@ -1148,6 +1172,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_09_120000) do
   add_foreign_key "catalogue_vocabularies", "catalogues"
   add_foreign_key "catalogue_vocabularies", "vocabularies"
   add_foreign_key "catalogues", "catalogue_sources", column: "upstream_id", on_delete: :nullify
+  add_foreign_key "credit_balances", "users"
+  add_foreign_key "credit_transactions", "users"
   add_foreign_key "data_administrators", "users"
   add_foreign_key "deployable_service_scientific_domains", "deployable_services"
   add_foreign_key "deployable_service_scientific_domains", "scientific_domains"
