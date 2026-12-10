@@ -2,11 +2,15 @@
 
 The application gives three signals:
 
-| Signal | Content | Destination | Turned on by |
+| Signal | Content | Destination | Variable |
 | --- | --- | --- | --- |
-| Log entries | One JSON object for each entry | Output of the process | `RAILS_ENV=production` |
+| Log entries | One JSON object for each entry | Log file. For a log collector: output of the process | Always on. `RAILS_LOG_TO_STDOUT` selects the destination. |
 | Traces | Spans of the requests, the jobs and the SQL statements | OTLP collector | `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | Errors | Exceptions of the server and of the browser | Sentry server | `SENTRY_DSN` |
+
+Each signal has its own variable, and no signal needs a different signal. An
+instance can use Sentry without Grafana, and Grafana without Sentry: see
+[Sentry without Grafana, Grafana without Sentry](#sentry-without-grafana-grafana-without-sentry).
 
 The application does not send metrics. The application does not send logs
 with OTLP and does not send logs to Sentry.
@@ -27,35 +31,69 @@ Contents:
 The web process and the Sidekiq process read the same variables. Give the
 variables to the two containers.
 
+### Sentry without Grafana, Grafana without Sentry
+
+In this section, Grafana is the log store and the trace store. Three
+variables select the signals of an instance:
+
+| Setup | `SENTRY_DSN` | `RAILS_LOG_TO_STDOUT` | `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| --- | --- | --- | --- |
+| No Sentry and no Grafana, the default | Not set | Not set | Not set |
+| Sentry without Grafana | DSN of the Sentry project | Not set | Not set |
+| Grafana without Sentry | Not set | `true` | Address of the OTLP collector |
+| Sentry and Grafana | DSN of the Sentry project | `true` | Address of the OTLP collector |
+
+- In each setup the application writes the log entries. Without
+  `RAILS_LOG_TO_STDOUT=true` the entries are in the log file, and the
+  instance needs no log collector.
+- The two Grafana variables are independent too. Grafana can get the log
+  entries without the traces, and the traces without the log entries.
+- An instance with no variable sends nothing to a different server.
+
 ### Variables
 
 | Variable | Value | Result without the variable |
 | --- | --- | --- |
-| `RAILS_ENV` | `production`. The Docker image sets the variable. | The log entries are text lines. |
-| `RAILS_LOG_TO_STDOUT` | A value that is not empty. The Docker image sets `true`. | The log entries go to `log/production.log`. |
+| `RAILS_ENV` | `production`. The Docker image sets the variable. | The environment is `development`, and the log file is `log/development.jsonl`. |
+| `RAILS_LOG_TO_STDOUT` | `true` for a log collector, or `false`. The Docker image does not set the variable. | The log entries go to the log file `log/production.jsonl`. |
 | `RAILS_LOG_LEVEL` | `debug`, `info`, `warn`, `error` or `fatal` | The level of the log entries is `info`. |
 | `MARKETPLACE_VARIANT` | `marketplace`, `pl` or `whitelabel`. The Docker image sets the variable. | The log entries and the spans have no `mp.variant`. |
 | `ROOT_URL` | URL of the instance | The log entries and the spans have no `mp.instance`. The Sentry events have no tag `instance`. |
 | `MP_VERSION` | Version or commit of the deploy. The application uses the last word of the value. | The log entries and the spans have no `service.version`. The Sentry events have no release. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://<host of the collector>:4318` | Tracing is off. The log entries have no `trace_id`. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://<host of the collector>:4318`, or `false` | Tracing is off. The log entries have no `trace_id`. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`, or keep the variable unset | - |
 | `OTEL_TRACES_SAMPLER` | For example `parentbased_traceidratio` | The application sends all traces. |
 | `OTEL_TRACES_SAMPLER_ARG` | For example `0.1`: one trace of ten | A ratio sampler sends all traces. The other samplers do not use the variable. |
-| `SENTRY_DSN` | DSN of the Sentry project | Error tracking is off. |
+| `SENTRY_DSN` | DSN of the Sentry project, or `false` | Error tracking is off. |
 | `SENTRY_ENVIRONMENT` | `production`, `staging` or `pr` | The environment of the Sentry events, of the log entries and of the spans is the value of `RAILS_ENV`. |
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of the requests that Sentry stores as transactions | The share is `0.01`. |
+
+The application reads the value of the three variables that select the
+signals, not only the presence of the variable:
+
+- `RAILS_LOG_TO_STDOUT`: use `true` or `false`. The values `0` and `off`
+  are equal to `false`. An empty value and a value of spaces only are equal
+  to no variable. Each other value is equal to `true`.
+- `SENTRY_DSN` and `OTEL_EXPORTER_OTLP_ENDPOINT`: the values `false`, `0`
+  and `off`, an empty value and a value of spaces only turn the signal off,
+  as no variable does.
+  Each other value must be the DSN or the address. The value `true` gives no
+  destination: the application sends nothing.
 
 These variables have no effect:
 
 - `OTEL_SERVICE_NAME`: the service name is always `web` or `worker`.
 - `OTEL_TRACES_EXPORTER`: the exporter is always OTLP.
+- `RAILS_LOG_FORMAT`: the log entries are always JSON objects.
 
 ### Collectors
 
-The application does not send the log entries to a log store. A log
-collector on the host must read the output of the containers and must send
-each line to the log store. The examples in this document use Loki as the
-log store and Tempo as the trace store.
+The application does not send the log entries to a log store. With
+`RAILS_LOG_TO_STDOUT=true`, a log collector on the host must read the output
+of the containers and must send each line to the log store. Without a log
+collector, keep the default: the log entries are in the log file
+([Destination of the entries](#destination-of-the-entries)). The examples in
+this document use Loki as the log store and Tempo as the trace store.
 
 The containers must have a network path to the OTLP collector. The
 application sends the spans with HTTP to port 4318 of the collector.
@@ -67,36 +105,97 @@ collector and the network rules.
 ### Check of an instance
 
 1. Open a page of the instance.
-2. Read the output of the web container.
+2. Read the last log entry of the web container:
+   - Without `RAILS_LOG_TO_STDOUT=true`, read the last line of
+     `log/production.jsonl` in the container.
+   - With `RAILS_LOG_TO_STDOUT=true`, read the output of the container.
 3. Make sure that the last entry is a JSON object with the field
    `http.request.method`.
-4. Make sure that the entry has the field `trace_id`. Without the field,
+
+Do the next steps only for an instance with tracing:
+
+1. Make sure that the entry has the field `trace_id`. Without the field,
    tracing is off.
-5. Make sure that the field `trace_flags` of the entry is `01`. With the
+2. Make sure that the field `trace_flags` of the entry is `01`. With the
    value `00` the application does not send the trace. Open the page again
    until an entry has the value `01`.
-6. Search the log store for the entry:
+3. Search the trace store for the `trace_id` of the entry.
 
-   ```text
-   {service="web"} | json | __error__=""
-   ```
+Do the next step only for an instance with a log collector. Search the log
+store for the entry:
 
-7. Search the trace store for the `trace_id` of the entry.
-8. When Sentry shows the next event, make sure that the event has the tags
-   `variant` and `instance`.
+```text
+{service="web"} | json | __error__=""
+```
+
+Do the next step only for an instance with Sentry. When Sentry shows the
+next event, make sure that the event has the tags `variant` and `instance`.
 
 The label `service` comes from the log collector. A different log collector
 can give a different label name.
 
 ## Log entries
 
-In the production environment each log entry is one JSON object on one line
+In each environment each log entry is one JSON object on one line
 (`lib/otel_logging`). The field names follow the OpenTelemetry log data
-model.
+model. The application has no text log and no variable for the format.
 
-`RAILS_LOG_LEVEL` sets the level of the entries. The default level is
-`info`. At the `debug` level the entries have the SQL statements with their
-values, thus use the level for a short time only.
+In the production environment `RAILS_LOG_LEVEL` sets the level of the
+entries. The default level is `info`. At the `debug` level the entries have
+the SQL statements with their values, thus use the level for a short time
+only.
+
+### Destination of the entries
+
+`RAILS_LOG_TO_STDOUT` selects the destination of the entries
+(`lib/otel_logging/log_option.rb`):
+
+- Without the variable, with an empty value or with `false`, the entries go
+  to the log file `log/<environment>.jsonl`. The instance needs no log
+  collector.
+- With `true`, the entries go to the output of the process and not to the
+  log file. A log collector reads the output.
+
+| Environment | No variable, an empty value or `false` | `RAILS_LOG_TO_STDOUT=true` |
+| --- | --- | --- |
+| production | `log/production.jsonl` | Output of the process |
+| development | `log/development.jsonl` and the console of `rails server` | Output of the process |
+| test | `log/test.jsonl` | Output of the process |
+
+The application does not write to `log/production.log`, the log file of the
+earlier releases. A file with this name stays as it is.
+
+The log file has rotation in each environment
+(`lib/otel_logging/log_destination.rb`):
+
+- The size limit of the log file is 100 MiB.
+- At the limit, the logger moves the entries to an old file, for example
+  `log/production.jsonl.0`.
+- The logger keeps five old files, from `.0` with the newest entries to `.4`
+  with the oldest entries.
+- The logger deletes the entries that are older.
+
+Thus the log files of one container use 600 MiB at most.
+
+The web process and the Sidekiq process write to the same destination: the
+entries of Rails and the entries of Sidekiq go to the log file or to the
+output of the process. The JMS publisher and the JMS subscriber
+(`bin/jms-subscriber`) write with the Rails logger too. The files
+`log/jms.publisher.log` and `log/jms.log` and the variable
+`MP_STOMP_PUBLISHER_LOGGER_PATH` are not in use.
+
+The Puma server always writes its own entries to the output of the process.
+The entries of Puma are JSON objects too.
+
+In a container the log file is `/marketplace/log/production.jsonl`. The log
+file stays as long as the container stays. To keep the log file for a longer
+time, mount a volume on `/marketplace/log`.
+
+To read the last entries of the log file in a container:
+
+```bash
+tail -n 20 log/production.jsonl
+```
 
 The example shows the entry of one HTTP request on more than one line:
 
@@ -234,8 +333,11 @@ The entries of one Sidekiq job class:
 
 ## Traces
 
-Tracing is on in every environment that sets `OTEL_EXPORTER_OTLP_ENDPOINT`
-(`config/initializers/opentelemetry.rb`). The application sends these spans:
+Tracing is on in every environment that has the address of an OTLP collector
+in `OTEL_EXPORTER_OTLP_ENDPOINT` (`config/initializers/opentelemetry.rb`).
+Without the variable, with an empty value or with `false`, tracing is off.
+Tracing does not need Sentry and does not need a log collector. The
+application sends these spans:
 
 - one span for each HTTP request,
 - one span for each Sidekiq job, with the job class as the name,
@@ -335,10 +437,17 @@ Limits of the SQL spans:
 
 ## Error tracking
 
-The Sentry integration is on in every environment that sets `SENTRY_DSN`
-(`config/initializers/sentry.rb`). The server and the browser report to the
-same Sentry project. The browser gets the DSN from the meta tags of the page
-(`app/javascript/app/sentry.js`).
+The Sentry integration is on in every environment that has the DSN of a
+Sentry project in `SENTRY_DSN` (`config/initializers/sentry.rb`). Without
+the variable, with an empty value, with spaces only or with `false`, the
+integration is off. Sentry does not need tracing and does not need a log
+collector. In the test environment, `.env.test` gives an empty value to the
+variable.
+
+The initializer is the only reader of the switch. The initializer sets
+`config.sentry_enabled`, and the controllers and the views read the value.
+The server and the browser report to the same Sentry project. The browser
+gets the DSN from the meta tags of the page (`app/javascript/app/sentry.js`).
 
 All variants and all instances report to one Sentry project. Four fields
 tell the events apart:

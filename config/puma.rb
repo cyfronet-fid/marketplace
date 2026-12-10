@@ -44,23 +44,26 @@ pidfile ENV.fetch("PIDFILE", "tmp/pids/server.pid")
 # Allow puma to be restarted by `rails restart` command.
 plugin :tmp_restart
 
-# In production the Puma log has the same JSON entries as the Rails log
-# (config/environments/production.rb). Rails is not loaded here.
-if ENV["RAILS_ENV"] == "production"
-  require_relative "../lib/otel_logging/json_formatter"
-  require_relative "../lib/otel_logging/resource"
+# In each environment the Puma log has the same JSON entries as the Rails log
+# (config/application.rb). Rails is not loaded here. Puma always writes its
+# entries to the output of the process, not to the log file.
+require_relative "../lib/otel_logging/json_formatter"
+require_relative "../lib/otel_logging/resource"
 
-  puma_log_formatter =
-    OtelLogging::JsonFormatter.new(contexts: [OtelLogging::Resource.from_env(ENV, service_name: "web")])
-  log_formatter { |message| puma_log_formatter.entry("INFO", Time.now.utc, message) }
-end
+puma_log_formatter =
+  OtelLogging::JsonFormatter.new(contexts: [OtelLogging::Resource.from_env(ENV, service_name: "web")])
+log_formatter { |message| puma_log_formatter.entry("INFO", Time.now.utc, message) }
 
 require "sentry-ruby"
 
-# The hook is necessary only when PUMA_KILLER_ENABLE is set. Without workers
-# Puma does not run the hook and writes a warning as a text line, not as a log
-# entry.
-if ENV.key?("PUMA_KILLER_ENABLE")
+# The hook is necessary only with PUMA_KILLER_ENABLE=true. Without the
+# variable, with an empty value, with spaces only or with false, the worker
+# killer is off.
+# Without workers Puma does not run the hook and writes a warning as a text
+# line, not as a log entry.
+require "active_model"
+
+if ActiveModel::Type::Boolean.new.cast(ENV.fetch("PUMA_KILLER_ENABLE", nil).presence)
   before_fork do
     require "puma_worker_killer"
 

@@ -1,14 +1,25 @@
 # frozen_string_literal: true
 
-# Error tracking (Sentry), in every environment that sets SENTRY_DSN. The test
-# environment and a local deploy leave SENTRY_DSN unset.
-if ENV["SENTRY_DSN"].present?
+# Error tracking (Sentry), in every environment that has the DSN of a Sentry
+# project in SENTRY_DSN. Without the variable, with an empty value, with
+# spaces only or with false, Sentry is off. In the test environment .env.test
+# gives an empty value to the variable. By default the development environment has
+# no SENTRY_DSN: Rails shows the error in the browser and in the log, and the
+# application sends the error to no server. Sentry does not need the tracing
+# or a log collector.
+#
+# This file is the only reader of the switch. Sentryable and SentryHelper read
+# sentry_enabled of the configuration.
+Rails.application.config.sentry_enabled =
+  ActiveModel::Type::Boolean.new.cast(ENV.fetch("SENTRY_DSN", nil).presence) || false
+
+if Rails.application.config.sentry_enabled
   require "sentry-ruby"
   require_relative "../../lib/otel_logging/sentry_trace_tag"
   require_relative "../../lib/otel_logging/sentry_trace_tag_middleware"
 
   Sentry.init do |config|
-    config.dsn = ENV["SENTRY_DSN"]
+    config.dsn = ENV.fetch("SENTRY_DSN", nil)
     config.environment = ENV["SENTRY_ENVIRONMENT"] || Rails.env
     # MP_VERSION is "<compose project> <commit>" in the docker deployments;
     # the commit is the release of the events.

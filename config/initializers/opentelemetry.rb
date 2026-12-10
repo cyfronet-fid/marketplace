@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
-# Tracing (OpenTelemetry), in every environment that sets
-# OTEL_EXPORTER_OTLP_ENDPOINT. The test environment and a local deploy leave
-# the variable unset. The SDK reads the OTEL_* variables: the endpoint, the
-# protocol and the sampler.
-if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
+# Tracing (OpenTelemetry), in every environment that has the address of an
+# OTLP collector in OTEL_EXPORTER_OTLP_ENDPOINT. Without the variable, with an
+# empty value, with spaces only or with false, the tracing is off. In the test
+# environment .env.test gives an empty value to the variable. By default the
+# development environment has no value in the variable. The SDK reads the OTEL_*
+# variables: the endpoint, the protocol and the sampler. The tracing does not
+# need Sentry.
+if ActiveModel::Type::Boolean.new.cast(ENV.fetch("OTEL_EXPORTER_OTLP_ENDPOINT", nil).presence)
   require "opentelemetry/sdk"
   require "opentelemetry/exporter/otlp"
   require "opentelemetry/instrumentation/rack"
@@ -19,7 +22,7 @@ if ENV["OTEL_EXPORTER_OTLP_ENDPOINT"].present?
     # The SDK writes its messages as log entries, not as text lines.
     config.logger = Rails.logger
     # The spans have the same resource fields as the log entries
-    # (config/environments/production.rb). The service name is the name of the
+    # (config/application.rb). The service name is the name of the
     # container service, thus Grafana can go from a span to the log entries.
     config.resource =
       OpenTelemetry::SDK::Resources::Resource.create(

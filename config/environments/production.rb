@@ -2,18 +2,6 @@
 
 require "active_support/core_ext/integer/time"
 
-# lib/otel_logging is not autoloaded: the log formatter is built here.
-%w[
-  json_formatter
-  resource
-  trace_context
-  request_context
-  request_context_middleware
-  job_context
-  request_entry
-  active_span
-].each { |file| require_relative "../../lib/otel_logging/#{file}" }
-
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
@@ -95,56 +83,10 @@ Rails.application.configure do
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
-  # Each log entry is one JSON object with OpenTelemetry field names
-  # (lib/otel_logging). The contexts add the fields of the process, of the
-  # active span, of the request and of the Sidekiq job.
-  config.log_formatter =
-    OtelLogging::JsonFormatter.new(
-      contexts: [
-        OtelLogging::Resource.from_env(ENV, service_name: Sidekiq.server? ? "worker" : "web"),
-        OtelLogging::TraceContext.new,
-        OtelLogging::RequestContext,
-        OtelLogging::JobContext.new
-      ]
-    )
-
-  # The logger has no ActiveSupport::TaggedLogging: a tag prefix is not a JSON
-  # field. The request id is a field of the entries. If the log file cannot
-  # open, the logger writes to stderr, as the default logger of Rails does.
-  log_destination =
-    begin
-      ENV["RAILS_LOG_TO_STDOUT"].present? ? $stdout : config.default_log_file
-    rescue SystemCallError
-      $stderr
-    end
-  config.logger = ActiveSupport::Logger.new(log_destination).tap { |logger| logger.formatter = config.log_formatter }
-  config.middleware.insert_after ActionDispatch::RequestId, OtelLogging::RequestContextMiddleware
-  # The middleware is in each backtrace. Without the silencer, an exception
-  # from a gem shows the middleware as the only application line.
-  Rails.backtrace_cleaner.add_silencer { |line| line.include?("lib/otel_logging/") }
-
-  # One entry for each HTTP request. The fields from the controller go to the
-  # span of the request too: the traces and the log entries have the same
-  # user id.
-  request_entry = OtelLogging::RequestEntry.new
-  active_span = OtelLogging::ActiveSpan.new
-  config.lograge.enabled = true
-  config.lograge.formatter = request_entry
-  config.lograge.custom_options = request_entry.method(:event_fields)
-  config.lograge.custom_payload do |controller|
-    request_entry.controller_fields(controller).tap { |fields| active_span.add(fields) }
-  end
-
-  # Sidekiq writes the same entries in the web process and in the worker. The
-  # web process uses the Sidekiq logger too, for example when it connects to
-  # Redis. The queue is a field of the job entries.
-  Sidekiq.logger.formatter = config.log_formatter
-  Sidekiq.configure_server { |sidekiq| sidekiq[:logged_job_attributes] += ["queue"] }
-
-  # The default logger of OmniAuth writes text lines to stdout at the DEBUG
-  # level. With the logger of the application, OmniAuth writes JSON entries
-  # and obeys config.log_level.
-  OmniAuth.config.logger = config.logger
+  # config/application.rb builds the logger, the log formatter and the request
+  # entries. By default the JSON entries go to log/production.jsonl, and an
+  # instance needs no log collector. With RAILS_LOG_TO_STDOUT=true the entries
+  # go to the output of the process.
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
