@@ -164,4 +164,14 @@ RSpec.describe Credits::LockedBalance do
       expect(user.credit_transactions).to be_empty
     end
   end
+
+  context "with a user whose balance exists" do
+    before { create(:credit_balance, user:) }
+
+    it "leaves the user to be saved again" do
+      described_class.call(user, configuration:) { nil }
+
+      expect { user.update!(last_name: "Lovelace") }.not_to raise_error
+    end
+  end
 end

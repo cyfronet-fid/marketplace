@@ -72,6 +72,16 @@ crumb :backoffice_statistics do
   parent :backoffice_root
 end
 
+crumb :backoffice_credits do
+  link "Credits", backoffice_credits_path
+  parent :backoffice_root
+end
+
+crumb :backoffice_user_credits do |user|
+  link user.full_name, backoffice_user_credits_path(user)
+  parent :backoffice_credits
+end
+
 crumb :backoffice_other_settings do
   link "Other settings", backoffice_other_settings_scientific_domains_path
   parent :backoffice_root

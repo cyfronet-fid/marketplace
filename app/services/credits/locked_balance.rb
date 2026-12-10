@@ -12,8 +12,10 @@ class Credits::LockedBalance < ApplicationService
   end
 
   def call
-    # The unique index on user_id settles simultaneous first uses.
-    balance = CreditBalance.create_or_find_by!(user: @user)
+    # The unique index on user_id settles simultaneous first uses. By id, not
+    # user: the failed create would otherwise stay on @user.credit_balance
+    # and fail the next save of @user.
+    balance = CreditBalance.create_or_find_by!(user_id: @user.id)
     # with_lock reloads the balance, so a use that waited for the lock sees
     # the renewal of the one before it and doesn't renew again.
     balance.with_lock do
