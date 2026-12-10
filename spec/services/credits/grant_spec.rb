@@ -58,6 +58,24 @@ RSpec.describe Credits::Grant do
     end
   end
 
+  context "with a page view when the Credit period ends" do
+    let(:configuration) do
+      Credits::Configuration.new("CREDITS_ENABLED" => "true", "CREDITS_GRANT_AMOUNT" => "1000",
+                                 "CREDITS_PERIOD_DAYS" => "90")
+    end
+
+    before do
+      described_class.call(user, configuration:)
+      user.credit_balance.update!(automatic_amount: 600)
+      travel 90.days
+      described_class.call(user, configuration:)
+    end
+
+    it "renews the Automatic credits" do
+      expect(balance).to have_attributes(automatic_amount: 1000, period_ends_at: 90.days.from_now)
+    end
+  end
+
   it "uses the configured amount and period" do
     described_class.call(user, configuration: Credits::Configuration.new("CREDITS_GRANT_AMOUNT" => "50",
                                                                          "CREDITS_PERIOD_DAYS" => "7"))

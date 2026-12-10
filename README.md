@@ -547,6 +547,14 @@ starts their Credit period and gives them the Automatic credits, and the
 balance and the history of the user's Credits. With Credits off, the link and
 the page are gone and no balance is created.
 
+No scheduled job renews Credits. When a Credit period has ended, the next use
+of the balance (a signed-in page view, an Order or a Credit adjustment)
+expires the unspent Automatic credits, grants new ones and keeps the Added
+credits. Credit periods follow on from each other: a user who comes back after
+missing several gets the current one only. A change to `CREDITS_GRANT_AMOUNT`
+or `CREDITS_PERIOD_DAYS` takes effect from each user's next Credit period.
+Nothing renews while Credits are off.
+
 | Variable | Description | Default | Required |
 | --- | --- | --- | --- |
 | `CREDITS_ENABLED` | Set to `true` to turn Credits on | `false` | No |

@@ -64,6 +64,37 @@ RSpec.describe "Credits" do
       end
     end
 
+    context "with My credits a day after the Credit period ended" do
+      before do
+        sign_in(user)
+        travel_to(Time.zone.local(2026, 12, 10, 9)) { get favourites_path }
+        travel_to(Time.zone.local(2027, 1, 10, 9)) do
+          user.credit_balance.update!(automatic_amount: 700)
+          create(:credit_transaction, user:, kind: :charge, automatic_change: -300, balance_after: 700)
+        end
+        sign_in(user)
+        travel_to(Time.zone.local(2027, 3, 11, 9)) { get credits_path }
+      end
+
+      it "shows the new balance and Credit period" do
+        expect(cards).to eq(
+          "Available credits" => "1000",
+          "Credits used in this period" => "0",
+          "Days until renewal" => "89"
+        )
+      end
+
+      it "shows the expiry and the new grant in the history" do
+        expect(history.first(2)).to eq([["Automatic credits", "—", "11-03-2027", "+1000", "1000"],
+                                        ["Expired Automatic credits", "—", "11-03-2027", "-700", "0"]])
+      end
+
+      it "keeps the history of the ended Credit period" do
+        expect(history.drop(2)).to eq([["Charge", "—", "10-01-2027", "-300", "700"],
+                                       ["Automatic credits", "—", "10-12-2026", "+1000", "1000"]])
+      end
+    end
+
     context "with a signed-out visitor" do
       it "creates no balance" do
         expect { get favourites_path }.not_to change(CreditBalance, :count)
@@ -125,7 +156,10 @@ RSpec.describe "Credits" do
   end
 
   context "when Credits are off" do
-    before { sign_in(user) }
+    before do
+      allow(Mp::Application.config).to receive(:credits).and_return(Credits::Configuration.new({}))
+      sign_in(user)
+    end
 
     it "creates no balance" do
       expect { get favourites_path }.not_to change(CreditBalance, :count)

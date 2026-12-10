@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Starts a user's first Credit period with the Automatic credits, on their
-# first signed-in page view. Later calls change nothing: renewal happens when
-# the balance is next used. Added credits a coordinator gave before are kept.
+# Runs on every signed-in page view. The first one starts the user's Credit
+# period with the Automatic credits, keeping Added credits a coordinator gave
+# before; Credits::LockedBalance renews the balance on a view after the
+# period ends.
 class Credits::Grant < ApplicationService
   def initialize(user, configuration: Mp::Application.config.credits)
     super()
@@ -11,28 +12,12 @@ class Credits::Grant < ApplicationService
   end
 
   def call
-    # Every page view asks; only the first one takes the lock.
-    return if CreditBalance.where(user: @user).where.not(period_started_at: nil).exists?
+    # Every page view asks; only one in a period that hasn't started or has
+    # ended takes the lock.
+    return if CreditBalance.in_running_period.exists?(user: @user)
 
-    # The unique index on user_id settles simultaneous first page views.
-    balance = CreditBalance.create_or_find_by!(user: @user)
-    balance.with_lock { grant(balance) if balance.period_started_at.nil? }
-  end
-
-  private
-
-  def grant(balance)
-    now = Time.current
-    balance.update!(
-      automatic_amount: @configuration.grant_amount,
-      period_started_at: now,
-      period_ends_at: now + @configuration.period
-    )
-    CreditTransaction.create!(
-      user: @user,
-      kind: :grant,
-      automatic_change: @configuration.grant_amount,
-      balance_after: balance.total
-    )
+    Credits::LockedBalance.call(@user, configuration: @configuration) do |balance|
+      Credits::PeriodStart.call(balance, Time.current, configuration: @configuration) if balance.period_started_at.nil?
+    end
   end
 end
