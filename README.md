@@ -538,6 +538,34 @@ no Matomo cookies. To read the Views back without waiting for the night, run
 `bin/rails runner "Matomo::SyncViewsJob.perform_now"`. Tests never need this Matomo: `.env.test` sets
 `MP_MATOMO_ENABLED=false`, also over a `.env` that turns it on.
 
+## Credits
+
+Users can pay for Orders with Credits. Credits are off by default on every
+variant. With `CREDITS_ENABLED=true`, a user's first signed-in page view
+starts their Credit period and gives them the Automatic credits, and the
+"Credits" link of the user menu opens "My credits" (`/credits`), with the
+balance and the history of the user's Credits. With Credits off, the link and
+the page are gone and no balance is created.
+
+No scheduled job renews Credits. When a Credit period has ended, the next use
+of the balance (a signed-in page view, an Order or a Credit adjustment)
+expires the unspent Automatic credits, grants new ones and keeps the Added
+credits. Credit periods follow on from each other: a user who comes back after
+missing several gets the current one only. A change to `CREDITS_GRANT_AMOUNT`
+or `CREDITS_PERIOD_DAYS` takes effect from each user's next Credit period.
+Nothing renews while Credits are off.
+
+| Variable | Description | Default | Required |
+| --- | --- | --- | --- |
+| `CREDITS_ENABLED` | Set to `true` to turn Credits on | `false` | No |
+| `CREDITS_GRANT_AMOUNT` | Automatic credits each user receives for a Credit period, a whole number of at least 0 | `1000` | No |
+| `CREDITS_PERIOD_DAYS` | Length of a Credit period in days, a whole number of at least 1 | `90` | No |
+
+When `CREDITS_GRANT_AMOUNT` or `CREDITS_PERIOD_DAYS` is not a whole number in
+its range, the application refuses to boot and names the variable. Only
+`Credits::Configuration` (`lib/credits/configuration.rb`) reads these
+variables.
+
 ## Environmental variables
 
 This project can be customized via numerous environmental variables.

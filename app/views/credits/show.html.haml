@@ -1,0 +1,39 @@
+- content_for :title, _("My credits")
+- breadcrumb :credits
+
+.container.credits
+  %h1.mb-4= _("My credits")
+
+  .row.mb-4
+    - { _("Available credits") => @overview.available,
+        _("Credits used in this period") => @overview.used_in_period,
+        _("Days until renewal") => @overview.days_until_renewal || "—" }.each do |label, value|
+      .col-12.col-md-4.mb-3
+        .card.h-100{ "data-e2e": "credits-card" }
+          %dl.card-body.mb-0
+            %dt.font-weight-normal.text-muted= label
+            %dd.h2.mb-0= value
+
+  %h2.h4.mb-3= _("History")
+  - if @transactions.empty?
+    %p.text-muted= _("No Credit transactions yet.")
+  - else
+    .table-responsive
+      %table.table{ "data-e2e": "credits-history" }
+        %thead
+          %tr
+            %th{ scope: "col" }= _("Resource")
+            %th{ scope: "col" }= _("Category")
+            %th{ scope: "col" }= _("Date")
+            %th.text-right{ scope: "col" }= _("Credits")
+            %th.text-right{ scope: "col" }= _("Balance")
+        %tbody
+          - @transactions.each do |transaction|
+            %tr
+              %td= credit_transaction_description(transaction)
+              %td —
+              %td= l(transaction.created_at.to_date)
+              %td.text-right= format("%+d", transaction.change)
+              %td.text-right= transaction.balance_after
+    -# haml-lint:disable UnescapedHtml
+    != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1

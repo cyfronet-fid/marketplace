@@ -28,6 +28,22 @@ RSpec.describe "Backoffice: edit an offer", :backend do
     end
   end
 
+  context "when the offer is invalid" do
+    let(:params) { { offer: { name: "New name", order_url: "not a url" }, commit: "Update Offer" } }
+
+    it "shows the form again" do
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "shows the error" do
+      expect(response.body).to include("Please review the problems below:").and include("is not a valid URL")
+    end
+
+    it "keeps the offer as it was" do
+      expect(offer.reload.name).to eq("Old name")
+    end
+  end
+
   context "when the offer is saved as a draft" do
     let(:params) { { offer: { name: "Ignored" }, name: "Draft name", save_as_draft: "Save as draft" } }
 

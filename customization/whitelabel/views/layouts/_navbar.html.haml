@@ -15,6 +15,10 @@
             %li
               %a.simple-item{ href: "/profile" }
                 = _("Profile")
+            - if credits_enabled?
+              %li
+                %a.simple-item{ href: credits_path }
+                  = _("Credits")
             %li
               %a.simple-item{ href: "/api_docs", "data-e2e": "marketplace-api" }
                 = _("Marketplace API")

@@ -5,6 +5,9 @@
 # action raises, Rails writes the error and the backtrace to stderr as text
 # lines, not as log entries.
 class ErrorsController < ApplicationController
+  # The grant writes to the database, which may be the cause of the error.
+  skip_before_action :grant_credits
+
   def not_found
     respond_with_page(:not_found)
   end

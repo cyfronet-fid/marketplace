@@ -11,6 +11,19 @@ class Offer::ApplicationService < ApplicationService
 
   private
 
+  # The one remaining published offer takes the order type of the service. The offer has been removed by then,
+  # thus an invalid remaining offer doesn't fail the removal: the problem is only logged.
+  def update_remaining_offer
+    return unless @service.offers.published.size == 1
+
+    remaining_offer = @service.offers.published.last
+    return if Offer::Update.call(remaining_offer, { order_type: @service&.order_type })
+
+    # The full messages of this application leave the attribute out, thus the reason names the attribute.
+    reason = remaining_offer.errors.map { |error| "#{error.attribute} #{error.message}" }.to_sentence
+    Rails.logger.warn("Offer #{remaining_offer.id} not updated after an offer removal: #{reason}")
+  end
+
   def unbundle!
     @main_bundles.each { |bundle| Bundle::Unpublish.call(bundle) }
     @bundles.each do |bundle|

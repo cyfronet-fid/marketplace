@@ -36,6 +36,23 @@ RSpec.describe Service::Update, :backend do
     expect(service.offers.size).to eq(0)
   end
 
+  context "when its only published offer is invalid" do
+    let(:service) { create(:service) }
+
+    # Without a default OMS an offer can't have OMS parameters, thus it is saved without validation.
+    before { build(:offer, service: service, oms_params: { "token" => "abc" }).save(validate: false) }
+
+    it "reports failure" do
+      expect(described_class.call(service.reload, name: "new name")).to be(false)
+    end
+  end
+
+  it "reports success when its only published offer stays valid" do
+    service = create(:service, offers: [create(:offer)])
+
+    expect(described_class.call(service, name: "new name")).to be(true)
+  end
+
   it "doesn't create a new offer if service update fails" do
     service = create(:service)
 

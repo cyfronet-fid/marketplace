@@ -34,6 +34,11 @@ crumb :api_docs do
   parent :marketplace_root
 end
 
+crumb :credits do
+  link _("My credits"), credits_path
+  parent :marketplace_root
+end
+
 crumb :favourites do
   link _("Favourite services"), favourites_path
   parent :marketplace_root
