@@ -24,8 +24,8 @@ RSpec.describe "Backoffice: Credits", :backend do
 
       before do
         user
-        # Emails aren't unique on every variant.
-        create(:user, first_name: "Other", last_name: "Ada", email: "ada@example.org")
+        # Emails are unique only on pl, and only by validation, so a duplicate is built without it.
+        build(:user, first_name: "Other", last_name: "Ada", email: "ada@example.org").save!(validate: false)
         create(:user, email: "bob@example.org")
         sign_in(coordinator)
         get backoffice_credits_path(email: " ADA@example.ORG ")
