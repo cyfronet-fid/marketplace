@@ -63,6 +63,13 @@
                 Restrictions to Access the Service
               .col-6
                 = offer.restrictions.blank? ? "-" : offer.restrictions
+            - if credits_enabled?
+              -# The price as typed: saving checks it, and clears it on an offer that can't have one.
+              .row.mb-1
+                .col-6
+                  = _("Credit price")
+                .col-6
+                  = (Credits::Pricing.priceable?(offer) && offer.credit_price_before_type_cast.presence) || "-"
       .offer-info-box.mb-0
         %h6 Order description
         .offer-info-data

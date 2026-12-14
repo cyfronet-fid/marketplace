@@ -36,6 +36,14 @@ RSpec.describe "Backoffice: duplicate an offer", :backend do
     end
   end
 
+  context "when the offer has a Credit price" do
+    let(:offer) { create(:offer, service: service, name: "Original", credit_price: 30) }
+
+    it "keeps the price in the copy" do
+      expect(copy.credit_price).to eq(30)
+    end
+  end
+
   # The offers of whitelabel come from before the offer category became mandatory.
   context "when the offer has no offer category" do
     let(:offer) do

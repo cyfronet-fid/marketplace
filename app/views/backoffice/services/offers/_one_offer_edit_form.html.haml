@@ -14,6 +14,7 @@
                 form: f,
                 offer: offer,
                 available_omses: service.available_omses
+    = render "backoffice/services/offers/credit_price", f: f if credits_enabled?
 
   %h4.mt-5.mb-0.text-uppercase
     = _("Offer parameters")

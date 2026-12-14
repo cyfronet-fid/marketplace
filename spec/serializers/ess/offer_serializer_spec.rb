@@ -5,6 +5,11 @@ require "rails_helper"
 RSpec.describe Ess::OfferSerializer, :backend do
   let(:offer) { create(:offer) }
 
+  # Prices stay out of the search export (#3920).
+  it "does not serialize the Credit price" do
+    expect(described_class.new(create(:offer, credit_price: 30)).as_json).not_to have_key(:credit_price)
+  end
+
   context "when the variant is marketplace" do
     before { allow(Mp::Variant).to receive(:marketplace?).and_return(true) }
 
