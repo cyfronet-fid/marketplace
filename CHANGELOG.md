@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 Please view this file on the master branch, on stable branches it's out of date.
 
+## [5.0.0](https://github.com/cyfronet-fid/marketplace/compare/v4.8.1...v5.0.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **logging:** an instance that reads the log entries from the output of the container must set RAILS_LOG_TO_STDOUT=true. Without the variable, the entries go to log/production.jsonl.
+
+### Features
+
+* [[#3914](https://github.com/cyfronet-fid/marketplace/issues/3914)] extend the Statistics API with date ranges, a time series and unique views ([#3928](https://github.com/cyfronet-fid/marketplace/issues/3928)) ([3558e65](https://github.com/cyfronet-fid/marketplace/commit/3558e650edc96282f51e4f448bd8948d971c36f0))
+* **logging:** [[#3882](https://github.com/cyfronet-fid/marketplace/issues/3882)] select the log destination of each environment with a variable ([#3913](https://github.com/cyfronet-fid/marketplace/issues/3913)) ([3cba80f](https://github.com/cyfronet-fid/marketplace/commit/3cba80fa8f6b8f10128d47997103fc3f053ae2c8))
+* **observability:** [[#3882](https://github.com/cyfronet-fid/marketplace/issues/3882)] show query performance in log entries and spans ([#3912](https://github.com/cyfronet-fid/marketplace/issues/3912)) ([efa9863](https://github.com/cyfronet-fid/marketplace/commit/efa98630490fed5f4956aea322256a2ba8ab8398))
+
+
+### Documentation
+
+* **release:** add the release notes of 5.0.0 for whitelabel nodes ([#3929](https://github.com/cyfronet-fid/marketplace/issues/3929)) ([3267c31](https://github.com/cyfronet-fid/marketplace/commit/3267c318c0f42481ea1a631387281f03b751c9a6))
+
 ## [4.8.1](https://github.com/cyfronet-fid/marketplace/compare/v4.8.0...v4.8.1) (2026-12-04)
 
 
