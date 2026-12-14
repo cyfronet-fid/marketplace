@@ -8,6 +8,6 @@ class CreditsController < ApplicationController
     # ApplicationController#grant_credits creates the balance on this request.
     balance = authorize(CreditBalance.find_by!(user: current_user))
     @overview = Credits::Overview.new(balance)
-    @pagy, @transactions = pagy(policy_scope(CreditTransaction).order(created_at: :desc, id: :desc))
+    @pagy, @transactions = pagy(policy_scope(CreditTransaction).with_order_details.newest_first)
   end
 end

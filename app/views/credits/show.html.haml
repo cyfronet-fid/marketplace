@@ -32,9 +32,11 @@
             %tr
               %td
                 = credit_transaction_description(transaction)
+                - if transaction.offer_name
+                  %small.d-block.text-muted= transaction.offer_name
                 - if transaction.reason
                   %small.d-block.text-muted= transaction.reason
-              %td —
+              %td= transaction.offer_category_name || "—"
               %td= l(transaction.created_at.to_date)
               %td.text-right= format("%+d", transaction.change)
               %td.text-right= transaction.balance_after

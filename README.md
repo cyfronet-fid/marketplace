@@ -570,6 +570,15 @@ Service page shows each price, also to signed-out visitors. The public Offer
 API and the search export leave the price out. With Credits off, the field and
 the prices are hidden and saving the form keeps an existing price.
 
+The order summary of an Offer with a price shows the price and the user's
+balance. Placing the Order takes the price at that moment, Automatic credits
+first, then Added credits, in the database transaction that creates the Order.
+With too few Credits no Order is created and the summary says why. If the price
+changed after the summary was shown, the summary is shown again with the new
+price. "My credits" lists each charge with its resource and the Offer's
+category. A later change of the price leaves earlier charges as they are.
+Bundles are not charged yet. With Credits off, Orders are free.
+
 No scheduled job renews Credits. When a Credit period has ended, the next use
 of the balance (a signed-in request, an Order or a Credit adjustment)
 expires the unspent Automatic credits, grants new ones and keeps the Added

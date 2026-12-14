@@ -11,6 +11,25 @@ FactoryBot.define do
     automatic_change { 1000 }
     balance_after { 1000 }
 
+    # A charge or a refund holds its Order.
+    trait :with_order do
+      project_item { association(:project_item, project: association(:project, user:)) }
+    end
+
+    trait :charge do
+      with_order
+      kind { :charge }
+      automatic_change { -100 }
+      balance_after { 900 }
+    end
+
+    trait :refund do
+      with_order
+      kind { :refund }
+      automatic_change { 100 }
+      balance_after { 1000 }
+    end
+
     trait :adjustment do
       kind { :adjustment }
       automatic_change { 0 }
