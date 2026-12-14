@@ -1,9 +1,14 @@
 # frozen_string_literal: true
 
 module CreditsHelper
-  # Orders add their resource here once they can be charged.
+  def credit_amount(count)
+    n_("%{count} Credit", "%{count} Credits", count) % { count: count }
+  end
+
+  # A charge shows its Order's resource; the history adds the Offer.
   def credit_transaction_description(transaction)
     case transaction.kind
+    when "charge" then transaction.resource_name
     when "grant" then _("Automatic credits")
     when "expiry" then _("Expired Automatic credits")
     when "adjustment" then _("Credit adjustment")

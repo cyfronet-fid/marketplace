@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_14_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_14_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -277,10 +277,13 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_14_120000) do
     t.datetime "created_at", null: false
     t.text "reason"
     t.bigint "coordinator_id"
+    t.bigint "project_item_id"
     t.index ["coordinator_id"], name: "index_credit_transactions_on_coordinator_id"
+    t.index ["project_item_id"], name: "index_credit_transactions_on_project_item_id"
     t.index ["user_id", "created_at"], name: "index_credit_transactions_on_user_id_and_created_at"
     t.check_constraint "balance_after >= 0", name: "credit_transactions_balance_after_not_negative"
     t.check_constraint "kind::text <> 'adjustment'::text OR reason IS NOT NULL AND reason <> ''::text", name: "credit_transactions_adjustment_has_reason"
+    t.check_constraint "(kind::text <> ALL (ARRAY['charge'::character varying, 'refund'::character varying]::text[])) OR project_item_id IS NOT NULL", name: "credit_transactions_order_has_project_item"
   end
 
   create_table "data_administrators", force: :cascade do |t|
@@ -1178,6 +1181,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_14_120000) do
   add_foreign_key "catalogue_vocabularies", "vocabularies"
   add_foreign_key "catalogues", "catalogue_sources", column: "upstream_id", on_delete: :nullify
   add_foreign_key "credit_balances", "users"
+  add_foreign_key "credit_transactions", "project_items"
   add_foreign_key "credit_transactions", "users"
   add_foreign_key "credit_transactions", "users", column: "coordinator_id"
   add_foreign_key "data_administrators", "users"
