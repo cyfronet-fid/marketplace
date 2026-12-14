@@ -11,6 +11,13 @@ class Offer::ApplicationService < ApplicationService
 
   private
 
+  # Only an Offer that can be charged for keeps a Credit price. Drafts save
+  # without validation, thus they can still hold one; Credits::Pricing.price
+  # hides it.
+  def clear_credit_price_it_cant_have
+    @offer.credit_price = nil unless Credits::Pricing.priceable?(@offer)
+  end
+
   # The one remaining published offer takes the order type of the service. The offer has been removed by then,
   # thus an invalid remaining offer doesn't fail the removal: the problem is only logged.
   def update_remaining_offer
