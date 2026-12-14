@@ -69,7 +69,12 @@ class Services::ChooseOffersController < Services::ApplicationController
     when :member
       nil
     else
-      Rails.logger.warn("Unhandled VO membership status: #{result.status.inspect}")
+      Rails.logger.warn(
+        {
+          "event_name" => "checkin.membership_status.unhandled",
+          "body" => "Unhandled VO membership status: #{result.status.inspect}"
+        }
+      )
     end
   end
 

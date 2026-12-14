@@ -6,28 +6,23 @@ module Statistics
   # Project item whose order type was "order required" when it was created,
   # internal or external, whatever its status. A Project item keeps that
   # order type, so a later change to its Offer doesn't change past counts.
-  # A bundled Project item counts toward the Service of its own Offer.
-  # Offers of Deployable Services are left out.
+  # Statistics::CountsByService tells which Service an Order counts toward.
   class OrderCounts < ApplicationService
-    def initialize(services)
+    # With created_in, a range of dates, only the Orders created on those days;
+    # with per, a Statistics::Periods, those of each period.
+    def initialize(services, created_in: nil, per: nil)
       super()
       @services = services
+      @created_in = created_in
+      @per = per
     end
 
-    # { service id => Orders }, 0 for a Service without any, in one query.
+    # { service id => Orders }, 0 for a Service without any, in one query;
+    # with per, { service id => [Orders of each period] }.
     # ProjectItem.orderable doesn't fit: it filters on an Offer status that
     # Project items don't have.
     def call
-      service_ids = @services.map(&:id)
-      counts =
-        ProjectItem
-        .order_required
-        .joins(:offer)
-        .where(offers: { orderable_type: Service.polymorphic_name, orderable_id: service_ids })
-        .group("offers.orderable_id")
-        .count
-
-      service_ids.index_with { |id| counts.fetch(id, 0) }
+      CountsByService.call(@services, ProjectItem.order_required.joins(:offer), created_in: @created_in, per: @per)
     end
   end
 end

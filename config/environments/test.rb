@@ -3,6 +3,16 @@
 require "active_support/core_ext/integer/time"
 require "rack_session_access/capybara"
 
+# The test environment must not connect to an error tracking endpoint or to a
+# tracing endpoint. .env.test gives an empty value to SENTRY_DSN and to
+# OTEL_EXPORTER_OTLP_ENDPOINT. Thus Sentry (config/initializers/sentry.rb) and
+# the OpenTelemetry SDK (config/initializers/opentelemetry.rb) stay off, also
+# when the .env file of a developer has the variables.
+#
+# The specs run with the JSON logger (config/application.rb). By default the
+# JSON entries go to log/test.jsonl. With RAILS_LOG_TO_STDOUT=true the entries
+# go to the output of the process.
+
 # The test environment is used exclusively to run your application's
 # test suite. You never need to work with it otherwise. Remember that
 # your test database is "scratch space" for the test suite and is wiped

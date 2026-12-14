@@ -140,7 +140,7 @@ gem "sentry-ruby", "~> 5.28"
 gem "sentry-rails", "~> 5.28"
 gem "sentry-sidekiq", "~> 5.28"
 
-# Structured logs in production (lib/otel_logging). lograge writes one
+# Structured logs in each environment (lib/otel_logging). lograge writes one
 # entry for each request. opentelemetry-api gives the trace context of an
 # entry.
 gem "lograge", "~> 0.16"
@@ -153,6 +153,7 @@ gem "opentelemetry-exporter-otlp", "~> 0.37", require: false
 gem "opentelemetry-instrumentation-rack", "~> 0.32", require: false
 gem "opentelemetry-instrumentation-action_pack", "~> 0.19", require: false
 gem "opentelemetry-instrumentation-sidekiq", "~> 0.29", require: false
+gem "opentelemetry-instrumentation-pg", "~> 0.37", require: false
 
 gem "faraday", "~> 1.10"
 gem "faraday_middleware"

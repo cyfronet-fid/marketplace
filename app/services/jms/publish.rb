@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 class Jms::Publish
-  def initialize(message, destination = nil)
+  # The entries go to the Rails logger, thus the entries are JSON objects and
+  # have the destination of the log option (lib/otel_logging/log_option.rb).
+  def initialize(message, destination = nil, logger: Rails.logger)
     @message = message
-    @logger = Logger.new(logger_path)
+    @logger = logger
     @destination = destination
   end
 
@@ -24,10 +26,6 @@ class Jms::Publish
   end
 
   private
-
-  def logger_path
-    ENV["MP_STOMP_PUBLISHER_LOGGER_PATH"] || "#{Rails.root}/log/jms.publisher.log"
-  end
 
   def publisher_disabled?
     !Mp::Application.config.mp_stomp_publisher_enabled
@@ -57,9 +55,9 @@ class Jms::Publish
     )
   end
 
+  # The logger stays open: the logger is the logger of the application.
   def finalize!
     close_publisher!
-    @logger.close
   end
 
   def close_publisher!

@@ -2,12 +2,13 @@
 
 require "rails_helper"
 
+# The helper reads sentry_enabled of the configuration. The spec of
+# config/initializers/sentry.rb has the values of SENTRY_DSN that turn the
+# switch on and off.
 describe SentryHelper, :backend do
-  context "without SENTRY_DSN" do
+  context "with Sentry off" do
     before do
-      allow(ENV).to receive(:[]).and_call_original
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return(nil)
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(false)
       allow(helper).to receive(:current_user).and_return(nil)
     end
 
@@ -16,8 +17,9 @@ describe SentryHelper, :backend do
     end
   end
 
-  context "with SENTRY_DSN and no signed-in user" do
+  context "with Sentry on and no signed-in user" do
     before do
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(true)
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:fetch).and_call_original
       allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("https://key@sentry.example/1")
@@ -53,10 +55,11 @@ describe SentryHelper, :backend do
     end
   end
 
-  context "with SENTRY_DSN and a signed-in user" do
+  context "with Sentry on and a signed-in user" do
     let(:user) { build_stubbed(:user) }
 
     before do
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(true)
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:fetch).and_call_original
       allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("https://key@sentry.example/1")
@@ -72,8 +75,9 @@ describe SentryHelper, :backend do
     end
   end
 
-  context "with SENTRY_DSN and no MP_VERSION" do
+  context "with Sentry on and no MP_VERSION" do
     before do
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(true)
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:fetch).and_call_original
       allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("https://key@sentry.example/1")
@@ -86,8 +90,9 @@ describe SentryHelper, :backend do
     end
   end
 
-  context "with SENTRY_DSN and no ROOT_URL" do
+  context "with Sentry on and no ROOT_URL" do
     before do
+      allow(Rails.configuration).to receive(:sentry_enabled).and_return(true)
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:fetch).and_call_original
       allow(ENV).to receive(:fetch).with("SENTRY_DSN", nil).and_return("https://key@sentry.example/1")

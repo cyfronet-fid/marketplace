@@ -88,4 +88,17 @@ describe Jms::Subscriber, :backend do
 
     described_class.new(logger: logger).run
   end
+
+  context "without a logger" do
+    let(:config) { { subscriptions: [] } }
+
+    before do
+      allow(Rails.logger).to receive(:info)
+      described_class.new.run
+    end
+
+    it "writes the entries with the Rails logger" do
+      expect(Rails.logger).to have_received(:info).with(/Starting JMS subscriber with 0 subscriptions/)
+    end
+  end
 end

@@ -381,8 +381,14 @@ deploys with the retention of journald (`journalctl --disk-usage`,
 `SystemMaxUse` in `journald.conf`). `docker compose logs` still works. Docker
 Desktop has no journald, so the local deploy keeps the default driver. Before
 the first deploy with the driver, make sure that the docker daemon of the
-host accepts it: `docker run --rm --log-driver journald alpine true`. Rails
-writes to stdout, so all lines have the priority info; filter by text:
+host accepts it: `docker run --rm --log-driver journald alpine true`.
+
+The journal gets the output of a container only. By default Rails and
+Sidekiq write the log entries to `log/production.jsonl` in the container.
+Thus `docker-compose-instance-journald.yml` sets `RAILS_LOG_TO_STDOUT=true`
+for the web container and for the worker container. The value has
+precedence over a value in the env file of the instance. All lines have the
+priority info; filter by text:
 
 ```sh
 journalctl CONTAINER_NAME=mp-multitenancy-pl-web-1 --since yesterday -o cat | grep -A 25 FATAL

@@ -388,45 +388,32 @@ important information for users is that they have the **Administrator** and
 The numeric values are an internal mechanism for storing role combinations,
 not additional levels of access.
 
-## Sentry integration
+## Observability
 
-The Sentry integration is on in every environment that sets the
-[env variable](#environmental-variables) `SENTRY_DSN` with details how to
-connect to the Sentry server. A local run keeps `SENTRY_DSN` unset.
-Sentry environment can also be configured using `SENTRY_ENVIRONMENT`
-[env variable](#environmental-variables) (default: the Rails environment).
-`SENTRY_TRACES_SAMPLE_RATE` (default `0.01`) is the share of the requests
-stored as transactions. All variants and all instances report to one Sentry
-project. Each event has the tag `variant` (the value of
-`MARKETPLACE_VARIANT`) and the tag `instance` (the host of `ROOT_URL`). The
-application does not send logs to Sentry.
+The [Observability manual](./docs/observability.md) describes the log
+entries, the traces, the query performance and the error tracking, and the
+setup of an instance.
 
-## Logs and traces
+| Signal | Variable |
+| --- | --- |
+| Log entries, one JSON object for each entry | Always on, in each environment. By default the entries go to the log file `log/<environment>.jsonl`, with rotation. `RAILS_LOG_TO_STDOUT=true` sends the entries to the output of the process, for a log collector. |
+| Traces to an OTLP collector | `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| Errors to a Sentry server | `SENTRY_DSN` |
 
-In the production environment each log entry is one JSON object on one line.
-The field names follow OpenTelemetry (`lib/otel_logging`). With
-`RAILS_LOG_TO_STDOUT` set, the entries go to the output of the process. The
-Docker image sets the variable. Without the variable, the entries go to
-`log/production.log`.
+Each signal has its own variable, and no signal needs a different signal. An
+instance can use Sentry without Grafana, and Grafana without Sentry: see
+[Sentry without Grafana, Grafana without Sentry](./docs/observability.md#sentry-without-grafana-grafana-without-sentry).
+For each of the three variables, an empty value or `false` is equal to no
+variable.
 
-Tracing is on in every environment that sets the
-[env variable](#environmental-variables) `OTEL_EXPORTER_OTLP_ENDPOINT` with
-the address of an OTLP collector. A local run keeps the variable unset. The
-application sends one span for each HTTP request and one span for each
-Sidekiq job. A log entry written in a span has the fields `trace_id` and
-`span_id`.
+A local run keeps `OTEL_EXPORTER_OTLP_ENDPOINT` and `SENTRY_DSN` unset.
 
-- `OTEL_EXPORTER_OTLP_PROTOCOL` must be `http/protobuf` or unset.
-- `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` set the share of the
-  traces that the application sends. By default the application sends all
-  traces.
-- The service name of the spans is `web` or `worker`, the same as in the log
-  entries. `OTEL_SERVICE_NAME` does not change the name.
-- The spans do not have the query of the request URL
-  (`lib/otel_logging/queryless_span_exporter.rb`): a query can hold a secret.
-- The exporter is always OTLP. `OTEL_TRACES_EXPORTER` has no effect.
+### Sentry integration
 
-The application does not send logs or metrics with OTLP.
+The Sentry integration is on in every environment that has the DSN of a
+Sentry project in `SENTRY_DSN`. The section
+[Error tracking](./docs/observability.md#error-tracking) of the manual gives
+the tags, the environment and the release of the events.
 
 ## Matomo
 
@@ -575,12 +562,18 @@ We are currently using the following ENV variables:
 - `MP_VERSION` (Optional) - the application's version
   (default taken from the file `./VERSION`)
 - `PORT` (Optional) - http server port (default 5000)
+- `PUMA_KILLER_ENABLE` (Optional) - `true` turns on the worker killer of
+  Puma (`config/puma.rb`). Without the variable, with an empty value or with
+  `false`, the worker killer is off.
 - ENV variables connected to the Checkin integration are described in the
   [Checkin section](#checkin)
 - ENV variables connected to the ADM integration are described in the
   [ADM deployments section](#adm-deployments)
 - ENV variables connected to the Matomo integration are described in the
   [Matomo section](#matomo)
+- ENV variables connected to the log entries, the tracing and the error
+  tracking are described in the
+  [Observability manual](./docs/observability.md#variables)
 - `ROOT_URL` (Optional) - root application URL (default
   `http://localhost:#{ENV["PORT"] || 3000}` (when foreman is used to start
   application 5000 ENV variable is set)
@@ -635,8 +628,6 @@ We are currently using the following ENV variables:
 - `MP_STOMP_SSL` (Optional) - stomp connection SSL (default `false`)
 - `MP_STOMP_PUBLISHER_ENABLED` (Optional) -
   turn on publishing with JMS if set to `true` (default `false`)
-- `MP_STOMP_PUBLISHER_LOGGER_PATH` (Optional) -
-  path to the JMS log file (default `"RAILS_ROOT/log/jms.publisher.log"`)
 - `MP_STOMP_PUBLISHER_TOPIC` (Optional) -
   topic of a new message to be published (default `credentials.stomp.publisher.topic`)
 - `MP_STOMP_PUBLISHER_MP_DB_EVENTS_TOPIC` (Optional) -
@@ -829,17 +820,62 @@ The Resource Catalogue (RC) reads the statistics of each Service of a Node,
 Datasources included, by PID:
 
 ```text
-GET /api/v1/statistics/services/{pid}
-GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…
+GET /api/v1/statistics/services/{pid}?start_date=2027-01-01&interval=week
+GET /api/v1/statistics/services?from_id=0&limit=100&pid[]=…&pid[]=…&start_date=…&end_date=…&interval=…
 X-User-Token: <token>
 ```
 
 It returns `offers_count`, `service_opinion_count`, `project_items_count`,
-`usage_counts_views` and `usage_counts_downloads`, all-time, with the
-figures ESS sends. `usage_counts_downloads` counts Orders.
-`usage_counts_views` is `null` while the Node doesn't sync Views from Matomo
-(`MP_MATOMO_ENABLED` or `MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
+`usage_counts_views`, `usage_counts_unique_views` and
+`usage_counts_downloads`. `usage_counts_downloads` counts Orders.
+`usage_counts_unique_views`, which ESS doesn't send, counts the visits with
+at least one View of the Service: visits, not people, as tracking is
+cookieless. `usage_counts_views` and `usage_counts_unique_views` are `null`
+while the Node doesn't sync Views from Matomo (`MP_MATOMO_ENABLED` or
+`MP_MATOMO_TOKEN_AUTH` not set, see [Matomo](#matomo)).
 The OpenAPI document is `/api_docs/swagger/v1/statistics_swagger.json`.
+
+Without dates, the figures are all-time, the same as ESS sends. With
+`start_date`, `end_date` or both, as `YYYY-MM-DD`, they count what happened
+from the first through the last day, both included, in UTC:
+
+- Project items and Orders by the Project item's creation, Opinions by
+  their own, and Views and unique views by the day they were synced for;
+- `offers_count` stays the current number;
+- Views and unique views are `null` for a range that ends before the first
+  day for which the Node has synced Views of any record, and for any range
+  while it has synced none.
+
+With `interval`, `day`, `week`, `month` or `year`, each Service also gets a
+`series`: one entry per period, oldest first, with `period_start` and the
+figures but `offers_count`, counted by the same rules. The top-level figures
+stay the totals of the range. Without `interval`, there is no `series`.
+
+- Periods follow the calendar, with weeks from Monday. The first starts on
+  `start_date`: by month from 2027-01-15, the periods start on 2027-01-15,
+  2027-02-01 and so on.
+- The last period ends on `end_date` or today, in UTC, whichever is earlier;
+  `end_date` defaults to today. A range entirely in the future has an empty
+  `series`.
+- Periods without activity are included, with zeros. Views and unique views
+  are `null` in a period that ends before the first day for which the Node
+  has synced Views; the period that contains that day has numbers.
+- On the list endpoint, every Service has the same periods.
+
+A blank value counts as missing. These get a `400` naming the parameter: a
+malformed date, an `end_date` before the `start_date`, an unknown
+`interval`, an `interval` without `start_date`, and, with `interval`, more
+than 366 periods, not counting the days after today, or a `limit` above 100.
+Without `interval`, the `limit` maximum stays 1000. Mind these limits of the
+data:
+
+- Views are complete up to yesterday, as the view sync runs at night; the
+  other figures are live.
+- Days that a failed sync missed show `0` Views until they are backfilled.
+- A day of Views is a day in the Matomo site's time zone; the other figures
+  use UTC.
+- Deleting a user or Project deletes its Project items, so past counts can
+  fall.
 
 The API works the same on every variant, with nothing to configure. Any
 valid user token reads it; no role is needed.

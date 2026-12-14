@@ -51,6 +51,7 @@ yarn-debug.log*
 
 # Ignore agents data
 /.agents
+/.codegraph
 
 # Envs & credentials
 .env

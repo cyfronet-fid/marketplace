@@ -99,7 +99,17 @@ RSpec.describe "Services::ChooseOffersController functionality", type: :request 
       it "logs a warning" do
         get deployable_service_choose_offer_path(service_resource)
 
-        expect(Rails.logger).to have_received(:warn).with("Unhandled VO membership status: :something_new")
+        expect(Rails.logger).to have_received(:warn).with(
+          hash_including("body" => "Unhandled VO membership status: :something_new")
+        )
+      end
+
+      it "gives the warning an event name" do
+        get deployable_service_choose_offer_path(service_resource)
+
+        expect(Rails.logger).to have_received(:warn).with(
+          hash_including("event_name" => "checkin.membership_status.unhandled")
+        )
       end
 
       it "proceeds to the requested action" do

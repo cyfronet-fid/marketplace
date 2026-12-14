@@ -34,7 +34,6 @@ x-app: &app
     - ELASTICSEARCH_URL=http://el:9200
     - REDIS_URL=redis://redis:6379/0
     - STORAGE_DIR=/marketplace/media
-    - RAILS_LOG_TO_STDOUT=true
     - MP_VERSION=$COMPOSE_PROJECT_NAME $COMMIT_HASH
   env_file:
     - marketplace-pl.env

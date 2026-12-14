@@ -11,7 +11,8 @@ module Sentryable
     Sentry.set_user(id: current_user.id, uid: current_user.uid) if current_user
   end
 
+  # config/initializers/sentry.rb sets the value from SENTRY_DSN.
   def sentry_enabled?
-    ENV.fetch("SENTRY_DSN", nil).present?
+    Rails.configuration.sentry_enabled
   end
 end
