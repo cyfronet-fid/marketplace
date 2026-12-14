@@ -22,7 +22,7 @@
     - price = Credits::Pricing.price(offer) if credits_enabled?
     - if price
       .x-small{ "data-e2e": "offer-credit-price" }
-        = n_("%{price} Credit", "%{price} Credits", price) % { price: price }
+        = credit_amount(price)
 
   .card-text.mb-2{ "data-controller" => "parameter" }
     - if offer.description.squish.size > 200

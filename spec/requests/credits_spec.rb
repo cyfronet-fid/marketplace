@@ -67,11 +67,14 @@ RSpec.describe "Credits" do
 
     context "with My credits a day after the Credit period ended" do
       before do
+        offer = create(:offer, service: create(:service, name: "Compute cloud"), name: "Small VM",
+                               offer_category: create(:service_category, name: "Compute"))
+        project_item = create(:project_item, offer:, project: create(:project, user:))
         sign_in(user)
         travel_to(Time.zone.local(2026, 12, 10, 9)) { get favourites_path }
         travel_to(Time.zone.local(2027, 1, 10, 9)) do
           user.credit_balance.update!(automatic_amount: 700)
-          create(:credit_transaction, user:, kind: :charge, automatic_change: -300, balance_after: 700)
+          create(:credit_transaction, :charge, user:, project_item:, automatic_change: -300, balance_after: 700)
         end
         sign_in(user)
         travel_to(Time.zone.local(2027, 3, 11, 9)) { get credits_path }
@@ -91,7 +94,7 @@ RSpec.describe "Credits" do
       end
 
       it "keeps the history of the ended Credit period" do
-        expect(history.drop(2)).to eq([["Charge", "—", "10-01-2027", "-300", "700"],
+        expect(history.drop(2)).to eq([["Compute cloud Small VM", "Compute", "10-01-2027", "-300", "700"],
                                        ["Automatic credits", "—", "10-12-2026", "+1000", "1000"]])
       end
     end
@@ -112,8 +115,8 @@ RSpec.describe "Credits" do
       before do
         sign_in(user)
         get favourites_path
-        create(:credit_transaction, user:, kind: :charge, automatic_change: -300, balance_after: 700)
-        create(:credit_transaction, user:, kind: :refund, automatic_change: 100, balance_after: 800)
+        create(:credit_transaction, :charge, user:, automatic_change: -300, balance_after: 700)
+        create(:credit_transaction, :refund, user:, automatic_change: 100, balance_after: 800)
         get credits_path
       end
 

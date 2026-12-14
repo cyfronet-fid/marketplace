@@ -49,7 +49,10 @@
           - @transactions.each do |transaction|
             %tr
               %td= l(transaction.created_at.to_date)
-              %td= credit_transaction_description(transaction)
+              %td
+                = credit_transaction_description(transaction)
+                - if transaction.offer_name
+                  %small.d-block.text-muted= transaction.offer_name
               %td.text-right= format("%+d", transaction.change)
               %td.text-right= transaction.balance_after
               %td= transaction.reason
