@@ -68,6 +68,8 @@
           offer order type). If it isn't specified it will fall back to the service's webpage URL.
 
       = f.input :restrictions, input_html: { rows: 10 }, label: "Are there any restrictions on Access to the Resource?"
+
+    = render "backoffice/services/offers/credit_price", f: f if credits_enabled?
     .bottom-tip
       * Fields marked with an asterisk are mandatory to fill in.
 

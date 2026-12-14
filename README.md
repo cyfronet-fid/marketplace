@@ -559,6 +559,16 @@ adjustment and its reason on "My credits"; coordinators also see who made it.
 Admins, executives and data administrators who aren't coordinators can't open
 the page. With Credits off, the page and its link are gone.
 
+A provider sets the Credit price of an Offer in the "Credits" section of the
+Offer form's "Order Parameters" step, in the backoffice or on the ordering
+configuration page; the shorter form of a Service with one Offer has the same
+field. The price is optional and, if given, a whole number above zero. Only an
+Offer of a Service or Datasource ordered through the Marketplace (order
+required and internal) keeps a price: saving any other Offer clears it. The
+Service page shows each price, also to signed-out visitors. The public Offer
+API and the search export leave the price out. With Credits off, the field and
+the prices are hidden and saving the form keeps an existing price.
+
 No scheduled job renews Credits. When a Credit period has ended, the next use
 of the balance (a signed-in request, an Order or a Credit adjustment)
 expires the unspent Automatic credits, grants new ones and keeps the Added

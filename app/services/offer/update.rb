@@ -16,7 +16,9 @@ class Offer::Update < Offer::ApplicationService
       effective_params["oms_params"] = {}
     end
     # An invalid offer keeps its errors for the form and changes nothing else.
-    return false unless @offer.update(effective_params)
+    @offer.assign_attributes(effective_params)
+    clear_credit_price_it_cant_have
+    return false unless @offer.save
 
     unbundle! if !@offer.published? && public_before
     notify_watchers if availability_notification
