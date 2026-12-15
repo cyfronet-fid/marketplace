@@ -14,10 +14,4 @@ class Backoffice::CreditBalancePolicy < ApplicationPolicy
   def update?
     coordinator?
   end
-
-  private
-
-  def coordinator?
-    user&.coordinator? || false
-  end
 end
