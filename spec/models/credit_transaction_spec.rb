@@ -35,6 +35,19 @@ RSpec.describe CreditTransaction do
     end
   end
 
+  it "refuses a second refund of an Order" do
+    refund = create(:credit_transaction, :refund)
+
+    expect { create(:credit_transaction, :refund, user: refund.user, project_item: refund.project_item) }
+      .to raise_error(ActiveRecord::RecordNotUnique, /index_credit_transactions_one_refund_per_order/)
+  end
+
+  it "allows a refund of each Order" do
+    refund = create(:credit_transaction, :refund)
+
+    expect { create(:credit_transaction, :refund, user: refund.user) }.not_to raise_error
+  end
+
   describe "names of the Order" do
     context "with a charge" do
       let(:offer) { create(:offer, name: "Small VM", offer_category: create(:service_category, name: "Compute")) }
