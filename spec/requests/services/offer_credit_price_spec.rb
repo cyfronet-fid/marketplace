@@ -62,4 +62,26 @@ RSpec.describe "Service page: the Credit price of offers", :backend do
       expect(prices).to eq("Priced" => "", "Free" => "")
     end
   end
+
+  context "with bundles" do
+    let(:bundle_prices) do
+      response.parsed_body.css(".bundle").to_h do |box|
+        [box.css(".card-title a").first.text.squish, box.css("[data-e2e='bundle-credit-price']").text.squish]
+      end
+    end
+
+    before do
+      priced = Offer.find_by!(name: "Priced")
+      free = Offer.find_by!(name: "Free")
+      other = create(:offer, credit_price: 20)
+      external = build(:offer, internal: false, credit_price: 99).tap { |o| o.save(validate: false) }
+      create(:bundle, name: "Priced bundle", main_offer: priced, offers: [other, external])
+      create(:bundle, name: "Free bundle", main_offer: free, offers: [create(:offer)])
+      get service_offers_path(service)
+    end
+
+    it "shows the total price of each bundle whose Offers have prices" do
+      expect(bundle_prices).to eq("Priced bundle" => "Total: 70 Credits", "Free bundle" => "")
+    end
+  end
 end
