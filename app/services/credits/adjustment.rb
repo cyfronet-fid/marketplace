@@ -24,10 +24,8 @@ class Credits::Adjustment < ApplicationService
         raise Refused if -@amount > balance.total
 
         added_change, automatic_change = split_by_kind(balance)
-        balance.update!(added_amount: balance.added_amount + added_change,
-                        automatic_amount: balance.automatic_amount + automatic_change)
-        CreditTransaction.create!(user_id: balance.user_id, kind: :adjustment, added_change:, automatic_change:,
-                                  balance_after: balance.total, reason: @reason, coordinator: @coordinator)
+        Credits::BalanceChange.call(balance, kind: :adjustment, added_change:, automatic_change:, reason: @reason,
+                                             coordinator: @coordinator)
       end
     end
     true
