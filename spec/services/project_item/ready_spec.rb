@@ -62,7 +62,7 @@ RSpec.describe ProjectItem::Ready, :backend do
       offer = create(:open_access_offer, service: service)
       project_item = create(:project_item, offer: offer)
 
-      project_item.new_status(status: "custom_created", status_type: :created)
+      project_item.update(status: "custom_created", status_type: :created)
 
       expect { described_class.new(project_item).call }.to have_enqueued_mail.once.and have_enqueued_mail(
         ProjectItemMailer,
@@ -75,7 +75,7 @@ RSpec.describe ProjectItem::Ready, :backend do
       offer = create(:open_access_offer, service: service)
       project_item = create(:project_item, offer: offer)
 
-      project_item.new_status(status: "custom_created", status_type: :created)
+      project_item.update(status: "custom_created", status_type: :created)
 
       expect { described_class.new(project_item).call }.to have_enqueued_mail.once.and have_enqueued_mail(
         ProjectItemMailer,
@@ -97,7 +97,7 @@ RSpec.describe ProjectItem::Ready, :backend do
     context "Normal service project item" do
       it "sends ready and rate service emails to owner" do
         # project_item change email is sent only when there is more than 1 change
-        project_item.new_status(status: "custom_created", status_type: :created)
+        project_item.update(status: "custom_created", status_type: :created)
 
         expect { described_class.new(project_item).call }.to have_enqueued_mail(ProjectItemMailer, :ready_to_use).with(
           project_item
@@ -124,7 +124,7 @@ RSpec.describe ProjectItem::Ready, :backend do
       end
 
       it "sends only rate service email to owner" do
-        project_item.new_status(status: "custom_ready", status_type: :ready)
+        project_item.update(status: "custom_ready", status_type: :ready)
 
         expect { described_class.new(project_item).call }.to have_enqueued_mail.once.and have_enqueued_mail(
           ProjectItemMailer,

@@ -10,10 +10,12 @@ module CreditsHelper
     Credits::Pricing.total(bundle.all_offers)
   end
 
-  # A charge shows its Order's resource; the history adds the Offer.
+  # A charge or a refund shows its Order's resource; the history adds the Offer.
   def credit_transaction_description(transaction)
+    resource = transaction.resource_name
     case transaction.kind
-    when "charge" then transaction.resource_name
+    when "charge" then resource
+    when "refund" then _("Refund for %{resource}") % { resource: }
     when "grant" then _("Automatic credits")
     when "expiry" then _("Expired Automatic credits")
     when "adjustment" then _("Credit adjustment")

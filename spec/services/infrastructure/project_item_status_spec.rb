@@ -17,6 +17,21 @@ RSpec.describe Infrastructure::ProjectItemStatus, type: :service do
     end
   end
 
+  # A deployment that fails rejects the Order in the Marketplace itself.
+  describe ".rejected! of a charged Order" do
+    before do
+      create(:credit_balance, user: project_item.user, automatic_amount: 70, period_started_at: 1.day.ago,
+                              period_ends_at: 89.days.from_now)
+      create(:credit_transaction, :charge, user: project_item.user, project_item:, automatic_change: -30,
+                                           balance_after: 70)
+      described_class.rejected!(project_item, "Deployment failed")
+    end
+
+    it "refunds the Order" do
+      expect(project_item.user.credit_balance.reload.automatic_amount).to eq(100)
+    end
+  end
+
   describe ".rejected!" do
     before do
       project_item.update!(deployment_link: "https://hub.example.com")

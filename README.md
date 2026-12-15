@@ -583,6 +583,18 @@ and each Order of the bundle is charged its own price, as a charge of its own
 on "My credits". If any Order of the bundle can't be placed or paid for, none
 is placed and nothing is charged. With Credits off, Orders are free.
 
+When an Order becomes rejected, through JIRA, the OMS API or a failed
+deployment, its Credits are refunded in the same database transaction. Each
+Order of a bundle is refunded on its own. Added credits go back as Added
+credits; Automatic credits go back only if the Order was charged in the
+current Credit period, which is renewed first if it has ended. An Order is
+refunded at most once, even if it is reopened and rejected again, and a
+reopened Order isn't charged again. An Order that was ever closed isn't
+refunded, even if it was reopened. Refunds still happen while Credits are off,
+without renewing an ended Credit period, so only its Added credits return. "My
+credits" lists each refund with its resource, and "Credits used in this
+period" subtracts refunds of the period's charges.
+
 No scheduled job renews Credits. When a Credit period has ended, the next use
 of the balance (a signed-in request, an Order or a Credit adjustment)
 expires the unspent Automatic credits, grants new ones and keeps the Added
