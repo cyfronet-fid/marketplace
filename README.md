@@ -576,7 +576,12 @@ With too few Credits no Order is created and the summary says why. If the price
 changed after the summary was shown, the summary is shown again with the new
 price. "My credits" lists each charge with its resource and the Offer's
 category. A later change of the price leaves earlier charges as they are.
-Bundles are not charged yet. With Credits off, Orders are free.
+A bundle costs the total of the prices of its main Offer and its bundled
+Offers; an Offer that has no price or can't have one adds nothing. The Service
+page and the order summary show the total. The balance must cover the total,
+and each Order of the bundle is charged its own price, as a charge of its own
+on "My credits". If any Order of the bundle can't be placed or paid for, none
+is placed and nothing is charged. With Credits off, Orders are free.
 
 No scheduled job renews Credits. When a Credit period has ended, the next use
 of the balance (a signed-in request, an Order or a Credit adjustment)

@@ -5,6 +5,11 @@ module CreditsHelper
     n_("%{count} Credit", "%{count} Credits", count) % { count: count }
   end
 
+  # What an Order of the bundle costs in total; nil when it costs no Credits.
+  def bundle_credit_price(bundle)
+    Credits::Pricing.total(bundle.all_offers)
+  end
+
   # A charge shows its Order's resource; the history adds the Offer.
   def credit_transaction_description(transaction)
     case transaction.kind

@@ -23,10 +23,6 @@ class ProjectItem::Create < ApplicationService
         raise ActiveRecord::Rollback
       end
 
-      # Raises when the price changed or the balance is too small, which rolls
-      # the Order back.
-      Credits::Charge.call(@project_item, shown_price: @shown_credit_price)
-
       if @project_item&.bundle?
         bundled_project_items =
           @project_item.bundle.offers.map do |offer|
@@ -54,6 +50,10 @@ class ProjectItem::Create < ApplicationService
           raise ActiveRecord::Rollback
         end
       end
+
+      # Charges every Order of a bundle, once all of them exist. Raises when
+      # the price changed or the balance is too small, which rolls them back.
+      Credits::Charge.call([@project_item, *bundled_project_items], shown_price: @shown_credit_price)
     end
 
     unless rolled_back
