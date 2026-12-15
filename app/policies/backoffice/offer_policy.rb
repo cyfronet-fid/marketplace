@@ -61,10 +61,6 @@ class Backoffice::OfferPolicy < Backoffice::OrderablePolicy
     coordinator? || record.parent_service&.owned_by?(user) || false
   end
 
-  def coordinator?
-    user&.coordinator?
-  end
-
   def orderless?
     record.project_items.empty?
   end

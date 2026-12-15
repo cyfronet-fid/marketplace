@@ -34,10 +34,4 @@ class Backoffice::PlatformPolicy < ApplicationPolicy
   def permitted_attributes
     %i[name eid]
   end
-
-  private
-
-  def coordinator?
-    user&.coordinator?
-  end
 end
