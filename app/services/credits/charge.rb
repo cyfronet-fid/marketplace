@@ -61,9 +61,6 @@ class Credits::Charge < ApplicationService
   def take(balance, project_item, price)
     automatic_change = -[price, balance.automatic_amount].min
     added_change = -(price + automatic_change)
-    balance.update!(automatic_amount: balance.automatic_amount + automatic_change,
-                    added_amount: balance.added_amount + added_change)
-    CreditTransaction.create!(user_id: balance.user_id, kind: :charge, automatic_change:, added_change:,
-                              balance_after: balance.total, project_item_id: project_item.id)
+    Credits::BalanceChange.call(balance, kind: :charge, automatic_change:, added_change:, project_item:)
   end
 end

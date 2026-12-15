@@ -11,17 +11,10 @@ class Credits::PeriodStart < ApplicationService
     @configuration = configuration
   end
 
+  # A period starts with no Automatic credits: the first has none yet, and
+  # Credits::Renewal expires those of the period before.
   def call
-    @balance.update!(
-      automatic_amount: @configuration.grant_amount,
-      period_started_at: @started_at,
-      period_ends_at: @started_at + @configuration.period
-    )
-    CreditTransaction.create!(
-      user_id: @balance.user_id,
-      kind: :grant,
-      automatic_change: @configuration.grant_amount,
-      balance_after: @balance.total
-    )
+    @balance.update!(period_started_at: @started_at, period_ends_at: @started_at + @configuration.period)
+    Credits::BalanceChange.call(@balance, kind: :grant, automatic_change: @configuration.grant_amount)
   end
 end
