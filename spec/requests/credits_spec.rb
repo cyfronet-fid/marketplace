@@ -116,13 +116,15 @@ RSpec.describe "Credits" do
       before do
         sign_in(user)
         get favourites_path
-        create(:credit_transaction, :charge, user:, automatic_change: -300, balance_after: 700)
-        create(:credit_transaction, :refund, user:, automatic_change: 100, balance_after: 800)
+        charge = create(:credit_transaction, :charge, user:, automatic_change: -300, balance_after: 700)
+        create(:credit_transaction, :charge, user:, automatic_change: -100, balance_after: 600)
+        create(:credit_transaction, :refund, user:, project_item: charge.project_item, automatic_change: 300,
+                                             balance_after: 900)
         get credits_path
       end
 
       it "counts charges minus refunds as used" do
-        expect(cards["Credits used in this period"]).to eq("200")
+        expect(cards["Credits used in this period"]).to eq("100")
       end
     end
 

@@ -10,14 +10,15 @@ class Credits::Overview
     @balance.total
   end
 
-  # Charges minus refunds since the Credit period started.
+  # Charges since the Credit period started, minus their refunds. A refund of
+  # an Order charged in an earlier period isn't counted: neither is its charge.
   def used_in_period
     return 0 if @balance.period_started_at.nil?
 
-    -CreditTransaction
-      .where(user_id: @balance.user_id, kind: %i[charge refund])
-      .where(created_at: @balance.period_started_at..)
-      .sum_of_changes
+    in_period = CreditTransaction.where(user_id: @balance.user_id, created_at: @balance.period_started_at..)
+    charges = in_period.charge
+    refunds = in_period.refund.where(project_item_id: charges.select(:project_item_id))
+    -(charges.sum_of_changes + refunds.sum_of_changes)
   end
 
   def days_until_renewal

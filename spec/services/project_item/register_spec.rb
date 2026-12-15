@@ -47,7 +47,7 @@ RSpec.describe ProjectItem::Register, :backend do
 
     it "sent email to project_item owner" do
       # project_item change email is sent only when there is more than 1 change
-      project_item.new_status(status: "custom_created", status_type: :created)
+      project_item.update(status: "custom_created", status_type: :created)
 
       expect { described_class.new(project_item).call }.not_to have_enqueued_mail
     end

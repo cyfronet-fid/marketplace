@@ -34,7 +34,7 @@ class Jira::IssueUpdated
             Rails.logger.warn("Unknown issue status_type (#{change["to"]}")
           end
 
-          @project_item.new_status(status: status_type.to_s, status_type: status_type) if status_type
+          ProjectItem::Update.call(@project_item, status: status_type.to_s, status_type: status_type) if status_type
         when "CP-VoucherID"
           @project_item.new_voucher_change(change["toString"])
         end

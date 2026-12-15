@@ -5,15 +5,15 @@ class CreditTransaction < ApplicationRecord
   belongs_to :user
   # The coordinator who made a Credit adjustment.
   belongs_to :coordinator, class_name: "User", optional: true
-  # The Order a charge was for.
+  # The Order a charge or a refund was for.
   belongs_to :project_item, optional: true
 
   enum :kind,
        { grant: "grant", expiry: "expiry", charge: "charge", refund: "refund", adjustment: "adjustment" },
        validate: true
 
-  # What the history shows of a charge's Order: its resource, Offer and the
-  # Offer's category; nil without an Order.
+  # What the history shows of the Order of a charge or a refund: its resource,
+  # Offer and the Offer's category; nil without an Order.
   delegate :name, to: :service, prefix: :resource, allow_nil: true
   delegate :name, to: :offer, prefix: true, allow_nil: true
   delegate :name, to: :offer_category, prefix: true, allow_nil: true
