@@ -19,9 +19,10 @@ key variant behavior in the code.
 
 The directories `customization/pl` and `customization/whitelabel` hold the
 views, javascript, images and locales of the pl and whitelabel frontends. The
-env variable `CUSTOMIZATION_PATH` points the application to one of them (see
+variant selects its frontend. The marketplace variant uses the repository
+frontend. A node can put its own files over the frontend of the variant with
+the env variable `CUSTOMIZATION_PATH` (see
 [Views, locales and scss customization](#views-locales-and-scss-customization)).
-The marketplace variant uses the repository frontend without a customization.
 
 Each variant deploys from its own compose file,
 `docker-compose-<variant>.yml`. The pl and marketplace variants also have a
@@ -556,8 +557,9 @@ We are currently using the following ENV variables:
 - `MARKETPLACE_VARIANT` (Optional) - the deployment variant of this process:
   `marketplace` (default), `pl` or `whitelabel`
   (see [Deployment variants](#deployment-variants))
-- `CUSTOMIZATION_PATH` (Optional) - directory with the views, javascript and
-  locales of the variant (see
+- `CUSTOMIZATION_PATH` (Optional) - absolute path of the directory with the
+  views, texts and other frontend files of the node. The files have priority
+  over the frontend of the variant (see
   [Views, locales and scss customization](#views-locales-and-scss-customization))
 - `MP_VERSION` (Optional) - the application's version
   (default taken from the file `./VERSION`)
@@ -914,23 +916,34 @@ user.save!
 
 ## Views, locales and scss customization
 
-Views, JS and SCSS can be customized by adding `CUSTOMIZATION_PATH` [env variable](#environmental-variables).
-This variable should point to the directory with the following structure:
+A node can replace views, texts and other frontend files without a change of
+this repository. The [env variable](#environmental-variables)
+`CUSTOMIZATION_PATH` gives the absolute path of the directory with the files of
+the node. Each part of the directory is optional:
 
 ```shell
 /my/customization/dir
-  - views
-  - javascript
-  - config/locales
+  - views               # over app/views
+  - config/locales      # added to config/locales
+  - config/breadcrumbs  # added to config/breadcrumbs
+  - locale              # instead of locale (gettext)
+  - javascript          # over app/javascript, at build time
+  - stylesheets         # over app/assets/stylesheets, at build time
+  - images              # over app/assets/images, at build time
 ```
 
-The repository holds two such directories, `customization/pl` and
-`customization/whitelabel`: the frontends of the pl and whitelabel
-[deployment variants](#deployment-variants).
+For each file, the application looks first in the directory of the node, then
+in the frontend of the [deployment variant](#deployment-variants)
+(`customization/<variant>`), then in the repository.
 
-**Warning**: when new SCSS / image / asset is added
-to customization directory rails application
-needs to be restarted.
+The application reads the views, the texts and the breadcrumbs at boot. A node
+can thus mount them into a published image. The JavaScript, the stylesheets and
+the images are in the assets of the image, and a mount does not change them.
+
+Restart the application after a change in the directory.
+
+[docs/customization.md](docs/customization.md) gives the procedure for a
+published image, the rules of each part and the troubleshooting.
 
 ## OG meta_tags
 
