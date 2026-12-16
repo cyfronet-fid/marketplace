@@ -1688,6 +1688,14 @@ Service detail
   }
 }
 
+.card-title.offer-card-title {
+  padding-bottom: 0.75rem;
+
+  .offer-credit-price {
+    margin-top: 0.25rem;
+  }
+}
+
 .show-more-link {
   font-size: 12px;
   font-weight: 400;
