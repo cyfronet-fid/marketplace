@@ -25,9 +25,9 @@
 # restore and prime drop the variant's database first; stop the application
 # before running them (open connections block the drop).
 #
-# The customization directories are the repository's customization/pl and
-# customization/whitelabel; MP_CUSTOMIZATION=<dir> points to another one (an
-# absolute path).
+# The variant selects its frontend, customization/pl or customization/whitelabel.
+# MP_CUSTOMIZATION=<dir> adds the customization directory of a node on top of the
+# frontend, for each variant. Give an absolute path.
 set -e
 APP=${0:A:h:h:h}
 DB_CONTAINER=marketplace-db-1
@@ -36,7 +36,7 @@ VARIANT=$1
 case $VARIANT in
   pl)          DB=mp_pl_dump;         ES_PORT=9201; REDIS_DB=5; CUSTOMIZATION=${MP_CUSTOMIZATION:-$APP/customization/pl} ;;
   whitelabel)  DB=mp_whitelabel_env;  ES_PORT=9202; REDIS_DB=6; CUSTOMIZATION=${MP_CUSTOMIZATION:-$APP/customization/whitelabel} ;;
-  marketplace) DB=mp_marketplace_env; ES_PORT=9203; REDIS_DB=7; CUSTOMIZATION= ;;
+  marketplace) DB=mp_marketplace_env; ES_PORT=9203; REDIS_DB=7; CUSTOMIZATION=${MP_CUSTOMIZATION:-} ;;
   *) echo "usage: run_variant_env.sh <pl|whitelabel|marketplace> [restore <dump.sql> | prime | <command...>]"; exit 1 ;;
 esac
 shift

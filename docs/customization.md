@@ -183,9 +183,14 @@ bin/dev                                      # web, sidekiq, css and js watchers
 A value of `CUSTOMIZATION_PATH` that points to the frontend of the variant has
 no effect: the application uses the directory one time.
 
+Do not set `CUSTOMIZATION_PATH` to the frontend of another variant, for example
+`customization/pl` with `MARKETPLACE_VARIANT=whitelabel`. The two frontends mix.
+In a published image, a view of the other variant can also use an image that is
+not in the build. Such a page shows an error.
+
 `lib/versions/run_variant_env.sh <variant>` sets the variant, with a database,
 search index and redis database per variant. `MP_CUSTOMIZATION=<directory>`
-adds a directory of a node.
+adds a directory of a node, for each variant.
 
 `bin/dev` starts foreman, and foreman lets a key in `.env` win over an exported
 variable. Keep `CUSTOMIZATION_PATH` and `MARKETPLACE_VARIANT` out of `.env`

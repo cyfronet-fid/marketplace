@@ -29,16 +29,21 @@ function firstFile(relative) {
   return null;
 }
 
+function isInside(directory, file) {
+  const relative = path.relative(directory, file);
+  return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+}
+
 const customizationPlugin = {
   name: "frontend-directories",
   setup(build) {
     build.onResolve({ filter: /^\.\.?\// }, (args) => {
-      const root = roots.find((directory) => args.resolveDir.startsWith(directory)) || sourceDir;
-      const relative = path.relative(root, path.resolve(args.resolveDir, args.path));
-      if (relative.startsWith("..")) {
+      const root = roots.find((directory) => isInside(directory, args.resolveDir)) || sourceDir;
+      const imported = path.resolve(args.resolveDir, args.path);
+      if (!isInside(root, imported)) {
         return undefined;
       }
-      const resolved = firstFile(relative);
+      const resolved = firstFile(path.relative(root, imported));
       return resolved ? { path: resolved } : undefined;
     });
   },
