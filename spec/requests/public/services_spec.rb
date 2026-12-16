@@ -490,7 +490,8 @@ RSpec.describe "Services" do
       )
     end
 
-    it "shows only the Details tab when the service has no offers" do
+    # The pl and whitelabel frontends keep the About, Details and Reviews tabs.
+    it "shows only the Details tab when the service has no offers", variant: :marketplace do
       get service_path(service)
 
       tab_labels = response.parsed_body.css("#my-tab .nav-link").map { |tab| tab.text.squish }

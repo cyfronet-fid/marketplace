@@ -1,7 +1,7 @@
 # Staging deployment of the pl variant (lib/versions/deploy-multi.sh).
-# The image comes from the repository Dockerfile with the variant and its
-# frontend as build arguments: one image per deployment. The connection
-# variables below follow the services of this file. The other runtime
+# The image comes from the repository Dockerfile with the variant as build
+# argument: one image per deployment. The variant selects the frontend. The
+# connection variables below follow the services of this file. The other runtime
 # settings of the deployment, with the secrets, come from marketplace-pl.env
 # next to this file (not in git, not in the image); the mandatory variables
 # are listed in .env.example.
@@ -16,13 +16,11 @@ x-app: &app
     context: .
     args:
       MARKETPLACE_VARIANT: pl
-      CUSTOMIZATION_PATH: /marketplace/customization/pl
   restart: always
   volumes:
     - media:/marketplace/media
   environment:
     - MARKETPLACE_VARIANT=pl
-    - CUSTOMIZATION_PATH=/marketplace/customization/pl
     - ROOT_URL=${MP_ROOT_URL:?the URL of this instance}
     # The search and the EOSC commons header and footer of this instance come
     # from its own discovery hub; the hub project builds the commons with the

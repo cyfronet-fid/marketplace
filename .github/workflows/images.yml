@@ -122,13 +122,10 @@ jobs:
         include:
           - variant: marketplace
             image: marketplace
-            customization_path: ""
           - variant: pl
             image: marketplace-pl
-            customization_path: /marketplace/customization/pl
           - variant: whitelabel
             image: marketplace-whitelabel
-            customization_path: /marketplace/customization/whitelabel
     steps:
       - uses: actions/checkout@v4
         with:
@@ -146,9 +143,9 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          # The variant selects the frontend. CUSTOMIZATION_PATH stays empty for the node (docs/customization.md).
           build-args: |
             MARKETPLACE_VARIANT=${{ matrix.variant }}
-            CUSTOMIZATION_PATH=${{ matrix.customization_path }}
           labels: |
             org.opencontainers.image.title=${{ matrix.image }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
