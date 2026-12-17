@@ -17,7 +17,7 @@
 
     - form_url = @service.is_a?(DeployableService) ? deployable_service_summary_path(@service) : service_summary_path(@service)
     = simple_form_for @step, url: form_url, html: { id: "order-form" } do |f|
-      = render "services/summaries/credits", price: @credit_price, balance: @credit_balance
+      = render "services/summaries/credits", price: @credit_price, balance: @credit_balance, bundle: @bundle.present?
       .additional-information.mb-4
         .card.offer-description.mb-4
           .card-body.pb-2.pt-4.pl-4.pr-4

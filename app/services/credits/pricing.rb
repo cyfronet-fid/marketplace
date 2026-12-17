@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The Credit prices of Offers: which Offers can have one, and what an Order
-# of one costs.
+# The Credit prices of Offers: which Offers can have one, and what Orders of
+# them cost.
 module Credits::Pricing
   # Only an Offer of a Service or Datasource ordered through the Marketplace
   # (order required and internal) can have a Credit price. Deployable Service
@@ -18,9 +18,19 @@ module Credits::Pricing
     offer.credit_price if priceable?(offer)
   end
 
-  # The Credits the Order costs; nil when it costs none, or Credits are off.
-  # Bundles aren't charged yet. The order summary shows it.
+  # The Credits Orders of these Offers cost together, such as a bundle's;
+  # Offers without a price add nothing. nil when none has a price, or Credits
+  # are off.
+  def self.total(offers, configuration: Mp::Application.config.credits)
+    return unless configuration.enabled?
+
+    prices = offers.filter_map { |offer| price(offer) }
+    prices.sum if prices.any?
+  end
+
+  # The Credits the Order costs, with the Orders of its bundle; nil when it
+  # costs none. The order summary shows it.
   def self.order_price(project_item, configuration: Mp::Application.config.credits)
-    price(project_item.offer) if configuration.enabled? && !project_item.bundle?
+    total([project_item.offer, *project_item.bundle&.offers], configuration:)
   end
 end

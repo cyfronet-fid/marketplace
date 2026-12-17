@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Credits::Charge do
-  subject(:charge) { described_class.call(project_item, shown_price:, configuration:) }
+  subject(:charge) { described_class.call([project_item], shown_price:, configuration:) }
 
   let(:user) { create(:user) }
   let(:configuration) { Credits::Configuration.new("CREDITS_ENABLED" => "true") }
@@ -138,10 +138,74 @@ RSpec.describe Credits::Charge do
   end
 
   context "with a bundle" do
-    let(:project_item) do
-      create(:project_item, offer:, bundle: create(:bundle, main_offer: offer), project: create(:project, user:))
+    # The main Order and, as ProjectItem::Create places them, its bundled Orders.
+    subject(:charge) do
+      bundled = project_item.bundle.offers.map do |o|
+        create(:project_item, offer: o, bundle: project_item.bundle, project: project_item.project,
+                              parent_id: project_item.id)
+      end
+      described_class.call([project_item, *bundled], shown_price:, configuration:)
     end
 
-    it_behaves_like "free of charge"
+    let(:project_item) do
+      offers = [create(:offer, name: "Storage", credit_price: 200), create(:offer, name: "Free")]
+      bundle = create(:bundle, main_offer: offer, offers:)
+      create(:project_item, offer:, bundle:, project: create(:project, user:))
+    end
+    # The total of the bundle, as the order summary sends it back.
+    let(:shown_price) { "500" }
+
+    context "with enough Credits for the total" do
+      before do
+        create(:credit_balance, user:, automatic_amount: 400, added_amount: 150)
+        charge
+      end
+
+      it "takes the total" do
+        expect(user.reload.credit_balance).to have_attributes(automatic_amount: 0, added_amount: 50)
+      end
+
+      it "charges each priced Order its own price" do
+        expect(user.credit_transactions.order(:id).map { |t| [t.project_item.offer.name, t.change, t.balance_after] })
+          .to eq([[offer.name, -300, 250], ["Storage", -200, 50]])
+      end
+    end
+
+    context "with a balance smaller than the total" do
+      before { create(:credit_balance, user:, automatic_amount: 499) }
+
+      it "refuses the charge with the total and the balance" do
+        expect { charge }.to raise_error(
+          an_instance_of(Credits::Charge::InsufficientCredits).and(having_attributes(price: 500, balance: 499))
+        )
+      end
+
+      it "charges no Order of the bundle" do
+        suppress(Credits::Charge::InsufficientCredits) { charge }
+        expect(user.credit_transactions).to be_empty
+      end
+    end
+
+    context "with a total other than the one the summary showed" do
+      let(:shown_price) { "300" }
+
+      before { create(:credit_balance, user:, automatic_amount: 1000) }
+
+      it "refuses the charge with the current total" do
+        expect { charge }.to raise_error(
+          an_instance_of(Credits::Charge::PriceChanged).and(having_attributes(price: 500))
+        )
+      end
+    end
+
+    context "with no priced Offer" do
+      let(:project_item) do
+        create(:project_item, offer:, bundle: create(:bundle, main_offer: offer, offers: [create(:offer)]),
+                              project: create(:project, user:))
+      end
+      let(:offer) { create(:offer) }
+
+      it_behaves_like "free of charge"
+    end
   end
 end
