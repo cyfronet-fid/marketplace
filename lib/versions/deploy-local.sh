@@ -243,16 +243,11 @@ case "$(uname -m)" in
 esac
 # The development override: the instance runs the development environment on
 # the working tree (see the header of the file). The assets service of the
-# override reads the two MP_ variables; the variant compose file supplies
-# them to web and worker. --production keeps the compose files of the
-# staging deploy.
+# override reads MP_VARIANT; the variant compose file gives the variant to web
+# and worker. --production keeps the compose files of the staging deploy.
 if [ "$PRODUCTION" = 0 ]; then
     INSTANCE_FILES+=(-f lib/versions/docker-compose-local-dev.yml)
     export MP_VARIANT="$VARIANT"
-    case "$VARIANT" in
-        marketplace) export MP_CUSTOMIZATION_PATH="" ;;
-        *)           export MP_CUSTOMIZATION_PATH="/marketplace/customization/${VARIANT}" ;;
-    esac
 fi
 
 instance() {
