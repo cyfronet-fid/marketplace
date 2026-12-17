@@ -38,10 +38,7 @@ class Credits::Refund < ApplicationService
     added_change = -charge.added_change
     return if automatic_change.zero? && added_change.zero?
 
-    balance.update!(automatic_amount: balance.automatic_amount + automatic_change,
-                    added_amount: balance.added_amount + added_change)
-    CreditTransaction.create!(user_id: balance.user_id, kind: :refund, automatic_change:, added_change:,
-                              balance_after: balance.total, project_item_id: @project_item.id)
+    Credits::BalanceChange.call(balance, kind: :refund, automatic_change:, added_change:, project_item: @project_item)
   end
 
   # Credits::LockedBalance has renewed an ended period by now, unless Credits
