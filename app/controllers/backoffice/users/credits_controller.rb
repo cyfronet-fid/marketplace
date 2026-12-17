@@ -33,7 +33,7 @@ class Backoffice::Users::CreditsController < Backoffice::ApplicationController
   def load_credits
     @balance = CreditBalance.find_or_initialize_by(user: @user)
     @overview = Credits::Overview.new(@balance)
-    @pagy, @transactions = pagy(@user.credit_transactions.includes(:coordinator).order(created_at: :desc, id: :desc))
+    @pagy, @transactions = pagy(@user.credit_transactions.includes(:coordinator).with_order_details.newest_first)
   end
 
   def adjustment_params

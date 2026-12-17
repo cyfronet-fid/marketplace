@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe Credits::Pricing do
+  let(:configuration) { Credits::Configuration.new("CREDITS_ENABLED" => "true") }
+
   describe ".priceable? and .price" do
     shared_examples "priced" do
       it "can have a price and costs it" do
@@ -49,6 +51,28 @@ RSpec.describe Credits::Pricing do
     context "with an offer without a price" do
       it "costs nothing" do
         expect(described_class.price(build(:offer))).to be_nil
+      end
+    end
+  end
+
+  describe ".order_price" do
+    let(:offer) { create(:offer, credit_price: 300) }
+
+    it "is the price of the Order's Offer" do
+      expect(described_class.order_price(build(:project_item, offer:), configuration:)).to eq(300)
+    end
+
+    it "is nil for an Order of a bundle, which isn't charged yet" do
+      bundle = create(:bundle, main_offer: offer, offers: [create(:offer)])
+
+      expect(described_class.order_price(build(:project_item, offer:, bundle:), configuration:)).to be_nil
+    end
+
+    context "when Credits are off" do
+      let(:configuration) { Credits::Configuration.new("CREDITS_ENABLED" => "false") }
+
+      it "is nil" do
+        expect(described_class.order_price(build(:project_item, offer:), configuration:)).to be_nil
       end
     end
   end
