@@ -187,7 +187,8 @@ Rules for migrations:
   repository as `customization/pl` and `customization/whitelabel` (first
   built by `lib/versions/assemble_customization.sh`). `MARKETPLACE_VARIANT`
   selects the directory (`Frontend::Directories`). `CUSTOMIZATION_PATH` is for
-  the files of a node, which have priority over the frontend of the variant
+  the files of a whitelabel node, which have priority over the frontend of the
+  variant; the other variants do not accept it
   ([customization.md](customization.md)).
 - Helpers the pl/whitelabel views call — `Presentable::DetailsHelper` returns
   pl's V5 detail sections under `pl` and carries the datasource policy,

@@ -8344,7 +8344,8 @@ abbr[title] {
       .header-logo-whitelabel {
         width: 160px;
         height: 57px;
-        background: url("white-label-logo.png") center no-repeat;
+        // The two variables come from layouts/_node_branding when a node has a logo.
+        background: var(--node-logo, url("white-label-logo.png")) center / var(--node-logo-size, auto) no-repeat;
         display: block;
       }
     }

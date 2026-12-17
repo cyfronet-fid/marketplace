@@ -3,8 +3,16 @@
 require "rails_helper"
 
 RSpec.describe Frontend::Directories, :backend do
-  subject(:directories) { described_class.new(node_path: node_path, variant: "whitelabel", root: root) }
+  subject(:directories) do
+    described_class.new(
+      node_path: node_path,
+      variant: "whitelabel",
+      root: root,
+      customizable_by_nodes: customizable_by_nodes
+    )
+  end
 
+  let(:customizable_by_nodes) { true }
   let(:root) { Pathname.new(Dir.mktmpdir("repository")) }
   let(:variant_directory) { root.join("customization/whitelabel") }
   let(:node_directory) { Pathname.new(Dir.mktmpdir("node")) }
@@ -35,6 +43,18 @@ RSpec.describe Frontend::Directories, :backend do
     it "puts the directory of the node before the frontend of the variant" do
       expect(directories.to_a).to eq([node_directory, variant_directory])
     end
+
+    it "gives the directory of the node" do
+      expect(directories.node).to eq(node_directory)
+    end
+
+    context "when the variant does not accept a directory of a node" do
+      let(:customizable_by_nodes) { false }
+
+      it "raises an error with the names of the variable and of the variant" do
+        expect { directories }.to raise_error(described_class::Error, /CUSTOMIZATION_PATH.*whitelabel/)
+      end
+    end
   end
 
   context "when the path of the node is the frontend of the variant" do
@@ -42,6 +62,18 @@ RSpec.describe Frontend::Directories, :backend do
 
     it "has the directory one time" do
       expect(directories.to_a).to eq([variant_directory])
+    end
+
+    it "has no directory of a node" do
+      expect(directories.node).to be_nil
+    end
+
+    context "when the variant does not accept a directory of a node" do
+      let(:customizable_by_nodes) { false }
+
+      it "has the frontend of the variant" do
+        expect(directories.to_a).to eq([variant_directory])
+      end
     end
   end
 
