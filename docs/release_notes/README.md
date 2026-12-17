@@ -13,6 +13,6 @@ The full list of changes is in [CHANGELOG.md](../../CHANGELOG.md).
 
 | Version | Action required | Summary |
 | --- | --- | --- |
-| [5.0.1](5.0.1.md) | No. Only a node with a customization directory has steps to do. | Logos on the home page show again, customization directory of the node is available again |
+| [5.0.1](5.0.1.md) | Only for a node with a customization directory, or with missing or damaged logos | Logos on the home page show again, SVG logos show again, logos from the backoffice forms are saved correctly, customization directory of the node is available again |
 | [5.0.0](5.0.0.md) | No. Only a node that reads the log entries has steps to do. | Log entries go to a new log file by default, optional tracing with OpenTelemetry, statistics API with date ranges, a time series and unique views |
 | [4.8.0](4.8.0.md) | Yes | New image name with the same method of deployment, federated search fixes, Ruby security update, optional Matomo statistics, optional Sentry, whitelabel frontend inside the image |
