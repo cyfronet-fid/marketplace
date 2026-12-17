@@ -22,4 +22,29 @@ RSpec.describe CreditBalance do
       ActiveRecord::StatementInvalid, /credit_balances_added_amount_not_negative/
     )
   end
+
+  describe "Credit period" do
+    let(:ends_at) { Time.zone.local(2026, 12, 1, 12) }
+    let(:balance) { create(:credit_balance, period_started_at: ends_at - 90.days, period_ends_at: ends_at) }
+
+    before { balance }
+
+    it "is running until it ends" do
+      travel_to(ends_at - 1.second)
+
+      expect([balance.period_ended?, described_class.in_running_period.exists?(balance.id)]).to eq([false, true])
+    end
+
+    it "has ended when it ends" do
+      travel_to(ends_at)
+
+      expect([balance.period_ended?, described_class.in_running_period.exists?(balance.id)]).to eq([true, false])
+    end
+
+    it "has neither ended nor is running before it starts" do
+      balance.update!(period_started_at: nil, period_ends_at: nil)
+
+      expect([balance.period_ended?, described_class.in_running_period.exists?(balance.id)]).to eq([false, false])
+    end
+  end
 end
