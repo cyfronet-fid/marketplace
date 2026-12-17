@@ -38,7 +38,8 @@ RSpec.describe "Credits" do
       end
 
       # The User tab of the EOSC Commons header, maintained outside this repository, links to My credits.
-      it "leaves the link out of the header's Provider tab" do
+      # The whitelabel layout has no EOSC Commons header: its own navbar links to My credits.
+      it "leaves the link out of the header's Provider tab", variant: :marketplace do
         expect(menu_links).not_to include(credits_path)
       end
     end
