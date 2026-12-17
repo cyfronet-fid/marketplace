@@ -6,6 +6,8 @@ require "rails/all"
 require "humanize"
 require_relative "../lib/matomo/configuration"
 require_relative "../lib/frontend/directories"
+require_relative "../lib/frontend/node_assets"
+require_relative "../lib/frontend/node_assets_server"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -53,8 +55,9 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    # lib/matomo and lib/frontend are required above: config.matomo and
-    # config.frontend_directories are built before autoloading.
+    # lib/matomo and lib/frontend are required above: config.matomo,
+    # config.frontend_directories and config.node_assets are built before
+    # autoloading.
     # This file and config/puma.rb require lib/otel_logging: the log formatter
     # is built before autoloading.
     config.autoload_lib(ignore: %w[assets frontend matomo otel_logging tasks versions])
@@ -142,14 +145,26 @@ module Mp
     # (customization/<variant>) and the repository. docs/customization.md
     # gives the structure of a directory. The initializers fast_gettext,
     # breadcrumbs and assets use the same object.
+    variants = config_for(:variants)
     config.frontend_directories =
       Frontend::Directories.new(
         node_path: ENV.fetch("CUSTOMIZATION_PATH", nil),
-        variant: config_for(:variants)[:current],
-        root: Rails.root
+        variant: variants[:current],
+        root: Rails.root,
+        customizable_by_nodes: variants[:customizable_by_nodes].include?(variants[:current])
       )
     config.paths["app/views"].unshift(*config.frontend_directories.paths("views").map(&:to_s))
     config.i18n.load_path += config.frontend_directories.files("config/locales/**/*.{rb,yml}")
+
+    # The images and the stylesheet of the node have no build: the application
+    # sends them from the directory of the node (config/initializers/node_assets.rb
+    # has the part for the views). The server is before the public files and
+    # before the log entry of the request, and does not need
+    # RAILS_SERVE_STATIC_FILES.
+    config.node_assets = Frontend::NodeAssets.new(config.frontend_directories.node)
+    config.middleware.insert_after Rack::Sendfile, Frontend::NodeAssetsServer, config.node_assets
+    # As for lib/otel_logging above: the middleware is in each backtrace.
+    Rails.backtrace_cleaner.add_silencer { |line| line.include?("lib/frontend/node_assets_server") }
 
     config.is_recommendation_panel = ActiveModel::Type::Boolean.new.cast(ENV.fetch("SHOW_RECOMMENDATION_PANEL", true))
 

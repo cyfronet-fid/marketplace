@@ -1,18 +1,19 @@
 # Customizing marketplace
 
-One codebase serves several deployments. A deployment is shaped by three
-independent things:
+One codebase serves several deployments. Four independent things shape a
+deployment:
 
 | What differs | Mechanism | Where it lives |
 | --- | --- | --- |
-| Look: pages, texts, styles, scripts, images | `CUSTOMIZATION_PATH` | a directory of its own, outside `app/` |
+| Look of a variant: pages, texts, styles, scripts, images | `MARKETPLACE_VARIANT` | `customization/<variant>` in this repository |
+| Look of a node: logo, styles, pages, texts | `CUSTOMIZATION_PATH`, only for `whitelabel` | a directory of the node, outside this repository |
 | Behaviour: routes, validations, flows, data model | `MARKETPLACE_VARIANT` | this repository, behind `Mp::Variant` |
 | Settings: URLs, feature flags, credentials | environment variables | the deployment's environment |
 
-This document covers the first in detail and says when to reach for the other
-two. Behaviour per variant is tracked in
-[deployment_variants.md](deployment_variants.md); the environment variables are
-listed in the [README](../README.md#environmental-variables).
+This document covers the look in detail and says when to use the other two.
+[deployment_variants.md](deployment_variants.md) has the behaviour of each
+variant. The [README](../README.md#environmental-variables) has the list of the
+environment variables.
 
 ## The customization directory
 
@@ -44,11 +45,18 @@ $CUSTOMIZATION_PATH
 ├── locale/           instead of locale/ (gettext)
 ├── javascript/       over app/javascript
 ├── stylesheets/      over app/assets/stylesheets
-└── images/           over app/assets/images
+├── images/           over app/assets/images
+└── custom.css        after all the other stylesheets, only for a node
 ```
 
-The boot stops with an error if `CUSTOMIZATION_PATH` is not a directory. An
-empty value is the same as no variable.
+The boot stops with an error in these two cases:
+
+- `CUSTOMIZATION_PATH` is not a directory.
+- `CUSTOMIZATION_PATH` is the directory of a node, and the variant does not
+  accept a directory of a node. `customizable_by_nodes` in
+  `config/variants.yml` has the variants that accept it: only `whitelabel`.
+
+An empty value is the same as no variable.
 
 In the sections below, "the customization directory" is the directory of the
 node or the frontend of the variant.
@@ -62,6 +70,7 @@ node or the frontend of the variant.
 | `javascript/` | `config/esbuild.config.js` | build (`yarn build`) | rebuild, or restart `bin/dev` |
 | `stylesheets/` | `config/sass.config.js` | build (`yarn build:css`); the watcher follows both directories | nothing under `bin/dev` |
 | `images/` | `config/initializers/assets.rb` | boot (file list) | restart |
+| `images/` and `custom.css` of a node | `Frontend::NodeAssets` (`lib/frontend`) | boot (file list and content) | restart |
 
 ### Views
 
@@ -152,6 +161,28 @@ all its files are precompiled. `image_tag "logo.svg"` and `url("logo.svg")` in a
 stylesheet then serve the customized file. New file names work as well, for
 views in the customization directory that reference them.
 
+The images of a node do not need a build. The application sends them from the
+directory of the node, with addresses that start with `/node/images/`. The
+helpers of the views, for example `image_tag "white-label-logo.png"`, use the
+image of the node first. `url("...")` in a stylesheet of the build does not:
+that address is fixed at build time. The logo of the header is the exception,
+because the layout gives its address to the stylesheet as the CSS variable
+`--node-logo`.
+
+### Stylesheet of a node
+
+`custom.css` in the directory of the node is a plain CSS file. It needs no
+build. Each whitelabel layout loads the file after `application.css` and after
+the stylesheet of EOSC Commons. Thus a rule in `custom.css` has priority over
+a rule with the same specificity.
+
+To use an image of the node, write its address relative to the file:
+`url("images/background.png")`.
+
+The colours of the frontend are Sass variables, and the build replaces them
+with their values. Thus `custom.css` must override each rule that has the
+colour. There is no single variable for a colour.
+
 ### Compared with the former repositories
 
 In `marketplace` before the consolidation, `pl-marketplace` and
@@ -176,7 +207,7 @@ Development:
 
 ```shell
 export MARKETPLACE_VARIANT=whitelabel        # behaviour and frontend
-export CUSTOMIZATION_PATH=/path/to/directory # only with a directory of a node
+export CUSTOMIZATION_PATH=/path/to/directory # only for whitelabel, with a directory of a node
 bin/dev                                      # web, sidekiq, css and js watchers
 ```
 
@@ -190,7 +221,7 @@ not in the build. Such a page shows an error.
 
 `lib/versions/run_variant_env.sh <variant>` sets the variant, with a database,
 search index and redis database per variant. `MP_CUSTOMIZATION=<directory>`
-adds a directory of a node, for each variant.
+adds a directory of a node, only for `whitelabel`.
 
 `bin/dev` starts foreman, and foreman lets a key in `.env` win over an exported
 variable. Keep `CUSTOMIZATION_PATH` and `MARKETPLACE_VARIANT` out of `.env`
@@ -223,16 +254,50 @@ A node can customize a published image, for example
 
 | Part | Mounted into a published image |
 | --- | --- |
+| `images/`, `custom.css` | Used |
 | `views/`, `config/locales/`, `locale/`, `config/breadcrumbs/` | Used |
-| `javascript/`, `stylesheets/`, `images/` | Not used: the image has the assets of its build |
+| `javascript/`, `stylesheets/` | Not used: the image has the assets of its build |
 
-For a logo or a stylesheet of the node, mount the files into a subdirectory of
-`/marketplace/public`, for example `/marketplace/public/node`. The web server
-sends them as `/node/logo.png`. In a view of the customization directory, use
-the plain address: `%img{ src: "/node/logo.png" }`. The helper `image_tag` with
-the name of a file that is not in the build raises an error.
+### Logo and styles
 
-To customize the JavaScript, the stylesheets and the images of the build, build
+A change of the logo, the icons and the styles needs no views:
+
+```text
+/customization
+├── images/
+│   ├── white-label-logo.png
+│   └── favicon.ico
+└── custom.css
+```
+
+An image of the node replaces the image with the same name. The name and the
+format must be the same, thus a logo in a different format needs a conversion
+to PNG. These images have the brand:
+
+| File in `images/` | Where it shows | Size in the repository |
+| --- | --- | --- |
+| `white-label-logo.png` | Header, footer, order pages, emails | 160 x 57 |
+| `favicon.ico` | Tab of the browser | 48 x 48 |
+| `favicon-96x96.png` | Icon on the home screen of a phone | 96 x 96 |
+| `eosc_meta_logo.png` | Preview of a link in social media | 1190 x 630 |
+| `eosc-logo-color-executive.png` | Header of the executive panel | 262 x 94 |
+
+The pages scale the logo of the node to a maximum of 160 x 57 pixels and keep
+its proportions. `custom.css` can set a different size. An email uses a width of
+240 pixels.
+
+The files in `images/` and `custom.css` are public. The other files of the
+directory are not.
+
+If the directory has its own `views/layouts/_head.html.haml`, add the line
+`= render "layouts/node_logo"` after `stylesheet_link_tag`. If the directory has
+its own layout, add the line `= render "layouts/node_stylesheet"` at the end of
+the layout. Without these lines, the page does not use the header logo or
+`custom.css`.
+
+### JavaScript and Sass
+
+To customize the JavaScript and the Sass files of the build, build
 an image of your own from this repository. Copy the directory into the build
 context, and give its path in the image as the build argument
 `CUSTOMIZATION_PATH`.
@@ -295,12 +360,14 @@ deployment.
 | Symptom | Cause |
 | --- | --- |
 | Boot fails with `CUSTOMIZATION_PATH is not a directory` | the path is wrong, or the container has no mount at this path |
+| Boot fails with `CUSTOMIZATION_PATH is not available for the variant` | only `whitelabel` accepts a directory of a node; remove the variable |
 | Pages show the marketplace frontend and not the whitelabel frontend | a mount hides `/marketplace/customization`; mount the directory of the node at a different path |
 | An override is ignored | wrong relative path (it has to match the repository's path below `app/views`, `app/javascript`, `app/assets/stylesheets` or `app/assets/images`), or a restart or rebuild is due (table above) |
 | `undefined local variable or method` in a customized view | the override was written for other Ruby code; its caller passes different locals or the helper is gone |
 | `Breadcrumb :name not found` from a customized view | the view declares a crumb that neither the repository nor `config/breadcrumbs/` of the directory defines |
 | A customized crumb is ignored | the file is not under `config/breadcrumbs/` of the directory, or a restart is due in production |
 | `No route matches` or an undefined `*_path` helper from a customized view | the route exists in another variant or not at all; see "When a customization is not enough" |
-| Styles or scripts unchanged in production | `CUSTOMIZATION_PATH` was not set when `assets:precompile` ran; a mount into a published image does not change them |
-| A customized image is missing in production, or `image_tag` raises `AssetNotFound` | the file was added after the assets were built; see "Customizing a published image" |
+| `stylesheets/` or `javascript/` has no effect in production | `CUSTOMIZATION_PATH` was not set when `assets:precompile` ran; for a published image, use `custom.css` |
+| `custom.css` or the header logo has no effect | the node has its own layout or `_head` without the `node_` partials, or a restart is due; see "Logo and styles" |
+| `image_tag` raises `AssetNotFound` | the image is not in the build and not in `images/` of the node, or a restart is due |
 | A new Stimulus controller does nothing | it is not registered in a customized `controllers/index.js` |

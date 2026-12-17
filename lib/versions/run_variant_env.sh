@@ -27,7 +27,7 @@
 #
 # The variant selects its frontend, customization/pl or customization/whitelabel.
 # MP_CUSTOMIZATION=<dir> adds the customization directory of a node on top of the
-# frontend, for each variant. Give an absolute path.
+# frontend, only for whitelabel. Give an absolute path.
 set -e
 APP=${0:A:h:h:h}
 DB_CONTAINER=marketplace-db-1
