@@ -23,6 +23,7 @@ class Backoffice::OfferPolicy < Backoffice::OrderablePolicy
       :tag_list,
       :limited_availability,
       :availability_count,
+      :credit_price,
       oms_params: {
       },
       parameters_attributes: %i[

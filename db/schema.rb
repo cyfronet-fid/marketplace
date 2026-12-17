@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_10_130000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_14_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -522,6 +522,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_10_130000) do
     t.string "availability_unit", default: "piece"
     t.string "orderable_type"
     t.bigint "orderable_id"
+    t.integer "credit_price"
     t.index ["iid"], name: "index_offers_on_iid"
     t.index ["orderable_type", "orderable_id"], name: "index_offers_on_orderable_type_and_orderable_id"
     t.index ["primary_oms_id"], name: "index_offers_on_primary_oms_id"

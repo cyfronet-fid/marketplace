@@ -398,4 +398,10 @@ RSpec.describe Offer, backend: true do
       expect(offer.parent_service).to be_nil
     end
   end
+
+  describe "Credit price" do
+    subject { build(:offer) }
+
+    it { is_expected.to validate_numericality_of(:credit_price).only_integer.is_greater_than(0).allow_nil }
+  end
 end
