@@ -10,7 +10,7 @@ module LogoAttachable
   def update_logo!(logo)
     blob, ext = ImageHelper.base_64_to_blob_stream(logo["base64"])
     path = ImageHelper.to_temp_file(blob, ext)
-    self.logo.attach(io: File.open(path), filename: logo["filename"])
+    self.logo.attach(io: File.open(path), filename: Pathname.new(logo["filename"]).sub_ext(ext).to_s)
   end
 
   def set_default_logo
