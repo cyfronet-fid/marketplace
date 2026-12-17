@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# An empty CUSTOMIZATION_PATH (the marketplace image) is the same as no
-# customization, as in config/application.rb.
-locale_path = ENV["CUSTOMIZATION_PATH"].present? ? File.join(ENV["CUSTOMIZATION_PATH"], "locale") : "locale"
+# The gettext catalogues do not merge: the first directory with a locale/
+# subdirectory supplies all the gettext texts.
+locale_path = Rails.application.config.frontend_directories.paths("locale").first || "locale"
 
-FastGettext.add_text_domain "marketplace", path: locale_path, type: :po
+FastGettext.add_text_domain "marketplace", path: locale_path.to_s, type: :po
 FastGettext.default_available_locales = ["en"]
 FastGettext.default_text_domain = "marketplace"

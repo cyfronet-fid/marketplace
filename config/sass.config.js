@@ -1,19 +1,17 @@
 const path = require("path");
 const fs = require("fs");
 const sass = require("sass");
+const { frontendDirectories } = require("./frontend.directories");
 
 const sourceDir = path.join(process.cwd(), "app/assets/stylesheets");
 const outFile = path.join(process.cwd(), "app/assets/builds/application.css");
 
-// Same-named files under $CUSTOMIZATION_PATH/stylesheets override the
-// repository's app/assets/stylesheets files (like views under
-// $CUSTOMIZATION_PATH/views), including the application.scss entry and
-// partials imported from a repository file. Files that are not customized
-// keep coming from the repository; bare imports resolve from node_modules.
-const customizationDir = process.env.CUSTOMIZATION_PATH
-  ? path.join(process.env.CUSTOMIZATION_PATH, "stylesheets")
-  : null;
-const roots = customizationDir ? [customizationDir, sourceDir] : [sourceDir];
+// Same-named files under stylesheets/ of a frontend directory override the
+// repository's app/assets/stylesheets files (like views under views/),
+// including the application.scss entry and partials imported from a repository
+// file. Files that are not customized keep coming from the repository; bare
+// imports resolve from node_modules.
+const roots = [...frontendDirectories("stylesheets"), sourceDir];
 
 function candidates(relative) {
   const dir = path.dirname(relative);

@@ -69,16 +69,26 @@ variables select the signals of an instance:
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of the requests that Sentry stores as transactions | The share is `0.01`. |
 
 The application reads the value of the three variables that select the
-signals, not only the presence of the variable:
+signals, not only the presence of the variable. These values are equal to
+`false`: `false`, `FALSE`, `f`, `F`, `0`, `off` and `OFF`. The application
+reads the letters of a value as they are, thus `False` and `Off` are not
+equal to `false`.
 
-- `RAILS_LOG_TO_STDOUT`: use `true` or `false`. The values `0` and `off`
-  are equal to `false`. An empty value and a value of spaces only are equal
-  to no variable. Each other value is equal to `true`.
-- `SENTRY_DSN` and `OTEL_EXPORTER_OTLP_ENDPOINT`: the values `false`, `0`
-  and `off`, an empty value and a value of spaces only turn the signal off,
-  as no variable does.
-  Each other value must be the DSN or the address. The value `true` gives no
-  destination: the application sends nothing.
+- `RAILS_LOG_TO_STDOUT`: use `true` or `false`. An empty value and a value
+  of spaces only are equal to no variable. Each value that is not equal to
+  `false` is equal to `true`, thus `False` sends the entries to the output.
+- `SENTRY_DSN` and `OTEL_EXPORTER_OTLP_ENDPOINT`: a value that is equal to
+  `false`, an empty value and a value of spaces only turn the signal off, as
+  no variable does. Each other value must be the DSN or the address.
+- `SENTRY_DSN=true` gives no destination: the application sends nothing to
+  Sentry.
+- `OTEL_EXPORTER_OTLP_ENDPOINT=true` gives no destination: tracing stays off
+  and the application sends nothing. At the start, the process writes this
+  text line to its output. The line is not a JSON log entry:
+
+  ```text
+  OpenTelemetry error: unexpected configuration error due to both URI are relative
+  ```
 
 These variables have no effect:
 
