@@ -1,0 +1,30 @@
+- content_for :title, _("Credits")
+- breadcrumb :backoffice_credits
+
+.container.p-0.backoffice
+  %h1.mb-4= _("Credits")
+
+  = form_with url: backoffice_credits_path, method: :get, class: "form-inline mb-4", role: "search" do |f|
+    = f.label :email, _("User email"), class: "mr-2"
+    = f.email_field :email, value: @email, required: true, class: "form-control mr-2", "data-e2e": "credit-email"
+    = f.submit _("Find"), name: nil, class: "btn btn-primary"
+
+  - if @email.present?
+    - if @users.empty?
+      %p.text-muted= _("No user has the email %{email}.") % { email: @email }
+    - else
+      .table-responsive
+        %table.table{ "data-e2e": "credit-users" }
+          %thead
+            %tr
+              %th{ scope: "col" }= _("Name")
+              %th{ scope: "col" }= _("Email")
+              %th{ scope: "col" }= _("Signed up")
+              %th{ scope: "col" }
+          %tbody
+            - @users.each do |user|
+              %tr
+                %td= user.full_name
+                %td= user.email
+                %td= l(user.created_at.to_date)
+                %td.text-right= link_to _("Credits"), backoffice_user_credits_path(user)
