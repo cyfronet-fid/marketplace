@@ -13,8 +13,8 @@
 #   - The assets service runs the js and css watchers of Procfile.dev and
 #     writes the builds into the mounted tree (app/assets/builds).
 # The variant compose file gives web and worker their environment. The assets
-# service is only in this file, thus deploy-local.sh exports MP_VARIANT and
-# MP_CUSTOMIZATION_PATH (the container path of the frontend) for it.
+# service is only in this file, thus deploy-local.sh exports MP_VARIANT for it.
+# The variant selects the frontend.
 services:
   web:
     build:
@@ -58,7 +58,6 @@ services:
     command: sh -c "yarn install --frozen-lockfile && yarn build && yarn build:css && (yarn build --watch & yarn build:css --watch & wait)"
     environment:
       - MARKETPLACE_VARIANT=${MP_VARIANT:?the variant, from deploy-local.sh}
-      - CUSTOMIZATION_PATH=${MP_CUSTOMIZATION_PATH}
       - NODE_ENV=development
     volumes:
       - .:/marketplace

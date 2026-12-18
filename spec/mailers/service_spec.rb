@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "active_storage/service/s3_service"
 
-RSpec.describe ServiceMailer, type: :mailer, backend: true do
+RSpec.describe ServiceMailer, :backend, type: :mailer do
   context "verification" do
     let(:recipient) { create(:user) }
     let(:author) { create(:user) }
@@ -38,6 +39,58 @@ RSpec.describe ServiceMailer, type: :mailer, backend: true do
 
     it "sends email to interested users" do
       expect { new_service_mail }.to change { ActionMailer::Base.deliveries.count }.by(1)
+    end
+  end
+
+  describe "#new_service" do
+    let(:user) { create(:user_with_interests) }
+    let(:service) { create(:service, scientific_domains: user.scientific_domains) }
+    let(:mail) { described_class.new_service(service, user.categories, user.scientific_domains, user.email) }
+    let(:logo) { mail.attachments["logo.png"] }
+
+    context "when the logo of the service is a PNG file" do
+      let(:file) { Rails.root.join("spec/fixtures/files/PhenoMeNal_logo.png") }
+
+      before { service.logo.attach(io: file.open, filename: "logo.png", content_type: "image/png") }
+
+      it "attaches the content of the file" do
+        expect(logo.body.decoded.b).to eq(file.binread)
+      end
+    end
+
+    context "when the logo of the service is an SVG file" do
+      let(:file) { Rails.root.join("spec/fixtures/files/PDB_logo_rect_medium.svg") }
+
+      before { service.logo.attach(io: file.open, filename: "logo.svg", content_type: "image/svg+xml") }
+
+      it "attaches a PNG image" do
+        expect(Vips::Image.new_from_buffer(logo.body.decoded, "").get("vips-loader")).to eq("pngload_buffer")
+      end
+    end
+
+    context "when the storage of the files is not a disk" do
+      let(:file) { Rails.root.join("spec/fixtures/files/PhenoMeNal_logo.png") }
+      let(:storage) { instance_double(ActiveStorage::Service::S3Service, download: file.binread) }
+
+      before do
+        service.logo.attach(io: file.open, filename: "logo.png", content_type: "image/png")
+        allow(ActiveStorage::Blob).to receive(:service).and_return(storage)
+        allow(service.logo.blob).to receive(:service).and_return(storage)
+      end
+
+      it "attaches the content of the file" do
+        expect(logo.body.decoded.b).to eq(file.binread)
+      end
+    end
+
+    context "when the SVG logo of the service is damaged" do
+      before do
+        service.logo.attach(io: StringIO.new("not an image"), filename: "logo.svg", content_type: "image/svg+xml")
+      end
+
+      it "has no logo" do
+        expect(logo).to be_nil
+      end
     end
   end
 end

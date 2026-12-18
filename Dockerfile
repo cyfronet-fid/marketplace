@@ -46,6 +46,7 @@ RUN apk add --no-cache \
     npm \
     yajl \
     librsvg \
+    rsvg-convert \
     vips \
     imagemagick \
     shared-mime-info

@@ -6,7 +6,7 @@ require "marcel/mime_type"
 module ImageHelper
   PERMITTED_EXT_MESSAGE =
     "format you're trying to attach is not supported.
-           Supported formats: png, gif, jpg, jpeg, pjpeg, tiff, vnd.adobe.photoshop or vnd.microsoft.icon."
+           Supported formats: png, gif, jpg, jpeg, pjpeg, tiff, svg, vnd.adobe.photoshop or vnd.microsoft.icon."
   DEFAULT_LOGO_PATH = "service_logo.svg"
   DEFAULT_PROVIDER_LOGO_PATH = "provider_logo.svg"
   DEFAULT_CATALOGUE_LOGO_PATH = "catalogue_logo.svg"
@@ -20,8 +20,10 @@ module ImageHelper
     tmp_logo.path
   end
 
+  # The name of the file helps when the content does not give the type, for
+  # example an SVG image that starts with a byte order mark.
   def self.to_base64(path)
-    content_type = Marcel::MimeType.for(Pathname.new(path))
+    content_type = Marcel::MimeType.for(Pathname.new(path), name: File.basename(path))
     File.open(path, "rb") { |img| "data:" + content_type + ";base64," + Base64.strict_encode64(img.read) }
   rescue StandardError
     "Not recognized or not permitted file type"
@@ -42,21 +44,20 @@ module ImageHelper
   def self.base_64_to_blob_stream(base64)
     extension = ImageHelper.base_64_extension(base64)
     decoded_image = Base64.decode64(base64[(base64.index("base64,") + "base64,".size)..])
-    blob = Vips::Image.new_from_buffer(decoded_image, "")
-    logo = StringIO.new
-    logo.write(blob)
-    logo.seek(0)
+    if extension == ".svg"
+      decoded_image = Svg::ConvertToPng.call(decoded_image)
+      extension = ".png"
+    end
+    # Vips raises an error if the content is not an image.
+    Vips::Image.new_from_buffer(decoded_image, "")
 
-    [logo, extension]
+    [StringIO.new(decoded_image), extension]
   end
 
   def self.image_valid?(url)
     Timeout.timeout(10) do
       logo = URI.parse(url).open(ssl_verify_mode: OpenSSL::SSL::VERIFY_NONE)
-      extension = Rack::Mime::MIME_TYPES.invert[logo.content_type]
-      return false unless ImageHelper.image_ext_permitted?(extension)
-
-      true
+      ImageHelper.image_type_permitted?(logo.content_type)
     rescue StandardError
       return false
     end
@@ -65,7 +66,12 @@ module ImageHelper
   end
 
   def self.image_ext_permitted?(extension)
-    %w[.jpg .jpeg .pjpeg .png .gif .tiff].include?(extension)
+    %w[.jpg .jpeg .pjpeg .png .gif .tiff .svg].include?(extension)
+  end
+
+  # A content type can have more than one extension, for example .svg and .svgz.
+  def self.image_type_permitted?(content_type)
+    Rack::Mime::MIME_TYPES.any? { |extension, type| type == content_type && image_ext_permitted?(extension) }
   end
 
   def self.base_64_extension(base64)

@@ -48,7 +48,7 @@ RSpec.describe "Logo variants", :backend, type: :request do
       end
     end
 
-    context "when the logo of the service has a format without variants" do
+    context "when the logo of the service is an SVG file" do
       let(:svg_blob) do
         ActiveStorage::Blob.create_and_upload!(
           io: Rails.root.join("spec/fixtures/files/PDB_logo_rect_medium.svg").open,
@@ -59,6 +59,31 @@ RSpec.describe "Logo variants", :backend, type: :request do
 
       before do
         ActiveStorage::Attachment.create!(name: "logo", record: service, blob: svg_blob)
+        get root_path
+        get logo_url
+        follow_redirect!
+      end
+
+      it "serves the logo" do
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "serves the logo as a PNG image" do
+        expect(response.media_type).to eq("image/png")
+      end
+    end
+
+    context "when the logo of the service has a format without variants" do
+      let(:text_blob) do
+        ActiveStorage::Blob.create_and_upload!(
+          io: StringIO.new("not an image"),
+          filename: "logo.txt",
+          content_type: "text/plain"
+        )
+      end
+
+      before do
+        ActiveStorage::Attachment.create!(name: "logo", record: service, blob: text_blob)
         get root_path
       end
 
@@ -102,7 +127,7 @@ RSpec.describe "Logo variants", :backend, type: :request do
       end
     end
 
-    context "when the logo of the service has a format without variants" do
+    context "when the logo of the service is an SVG file" do
       let(:svg_blob) do
         ActiveStorage::Blob.create_and_upload!(
           io: Rails.root.join("spec/fixtures/files/PDB_logo_rect_medium.svg").open,
@@ -113,6 +138,31 @@ RSpec.describe "Logo variants", :backend, type: :request do
 
       before do
         ActiveStorage::Attachment.create!(name: "logo", record: service, blob: svg_blob)
+        get root_path
+        get logo_url
+        follow_redirect!
+      end
+
+      it "serves the logo" do
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "serves the logo as a PNG image" do
+        expect(response.media_type).to eq("image/png")
+      end
+    end
+
+    context "when the logo of the service has a format without variants" do
+      let(:text_blob) do
+        ActiveStorage::Blob.create_and_upload!(
+          io: StringIO.new("not an image"),
+          filename: "logo.txt",
+          content_type: "text/plain"
+        )
+      end
+
+      before do
+        ActiveStorage::Attachment.create!(name: "logo", record: service, blob: text_blob)
         get root_path
       end
 

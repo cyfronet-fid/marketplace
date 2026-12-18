@@ -34,9 +34,9 @@ DB_CONTAINER=marketplace-db-1
 
 VARIANT=$1
 case $VARIANT in
-  pl)          DB=mp_pl_dump;         ES_PORT=9201; REDIS_DB=5; CUSTOMIZATION=${MP_CUSTOMIZATION:-$APP/customization/pl} ;;
-  whitelabel)  DB=mp_whitelabel_env;  ES_PORT=9202; REDIS_DB=6; CUSTOMIZATION=${MP_CUSTOMIZATION:-$APP/customization/whitelabel} ;;
-  marketplace) DB=mp_marketplace_env; ES_PORT=9203; REDIS_DB=7; CUSTOMIZATION=${MP_CUSTOMIZATION:-} ;;
+  pl)          DB=mp_pl_dump;         ES_PORT=9201; REDIS_DB=5 ;;
+  whitelabel)  DB=mp_whitelabel_env;  ES_PORT=9202; REDIS_DB=6 ;;
+  marketplace) DB=mp_marketplace_env; ES_PORT=9203; REDIS_DB=7 ;;
   *) echo "usage: run_variant_env.sh <pl|whitelabel|marketplace> [restore <dump.sql> | prime | <command...>]"; exit 1 ;;
 esac
 shift
@@ -46,8 +46,8 @@ export MARKETPLACE_VARIANT=$VARIANT
 export DATABASE_URL=postgres://mp:mp@127.0.0.1:5432/$DB
 export ELASTICSEARCH_URL=http://127.0.0.1:$ES_PORT
 export REDIS_URL=redis://localhost:6379/$REDIS_DB
-if [ -n "$CUSTOMIZATION" ]; then
-  export CUSTOMIZATION_PATH=$CUSTOMIZATION
+if [ -n "$MP_CUSTOMIZATION" ]; then
+  export CUSTOMIZATION_PATH=$MP_CUSTOMIZATION
 else
   unset CUSTOMIZATION_PATH
 fi
