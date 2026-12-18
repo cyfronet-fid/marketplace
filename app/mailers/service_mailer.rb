@@ -30,7 +30,7 @@ class ServiceMailer < ApplicationMailer
   def logo_content(logo)
     return unless logo.attached? && logo.variable?
 
-    content = File.binread(ActiveStorage::Blob.service.send(:path_for, logo.key))
+    content = logo.download
     logo.content_type == Svg::RasterVariation::CONTENT_TYPE ? Svg::ConvertToPng.call(content) : content
   rescue Svg::ConvertToPng::Error => e
     Rails.logger.error "Error on processing logo of the service #{@service.id}: #{e.message}"

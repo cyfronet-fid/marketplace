@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "active_storage/service/s3_service"
 
 RSpec.describe ServiceMailer, :backend, type: :mailer do
   context "verification" do
@@ -64,6 +65,21 @@ RSpec.describe ServiceMailer, :backend, type: :mailer do
 
       it "attaches a PNG image" do
         expect(Vips::Image.new_from_buffer(logo.body.decoded, "").get("vips-loader")).to eq("pngload_buffer")
+      end
+    end
+
+    context "when the storage of the files is not a disk" do
+      let(:file) { Rails.root.join("spec/fixtures/files/PhenoMeNal_logo.png") }
+      let(:storage) { instance_double(ActiveStorage::Service::S3Service, download: file.binread) }
+
+      before do
+        service.logo.attach(io: file.open, filename: "logo.png", content_type: "image/png")
+        allow(ActiveStorage::Blob).to receive(:service).and_return(storage)
+        allow(service.logo.blob).to receive(:service).and_return(storage)
+      end
+
+      it "attaches the content of the file" do
+        expect(logo.body.decoded.b).to eq(file.binread)
       end
     end
 
