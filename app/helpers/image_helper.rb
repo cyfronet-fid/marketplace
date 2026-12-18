@@ -20,8 +20,10 @@ module ImageHelper
     tmp_logo.path
   end
 
+  # The name of the file helps when the content does not give the type, for
+  # example an SVG image that starts with a byte order mark.
   def self.to_base64(path)
-    content_type = Marcel::MimeType.for(Pathname.new(path))
+    content_type = Marcel::MimeType.for(Pathname.new(path), name: File.basename(path))
     File.open(path, "rb") { |img| "data:" + content_type + ";base64," + Base64.strict_encode64(img.read) }
   rescue StandardError
     "Not recognized or not permitted file type"
