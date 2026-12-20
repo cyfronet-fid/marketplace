@@ -114,6 +114,16 @@ You can download only specific providers/resources
 by setting an `IDS` environment variable.
 You can omit images downloading by set variable `MP_IMPORT_RESCUE_MODE` to `true`
 
+The full import (`./bin/rake import:all`) can also run on a schedule. Set
+`AUTO_IMPORT_ALL_ENABLED=true` (and optionally `AUTO_IMPORT_ALL_CRON`, every 3
+minutes by default) and the `Tasks::ImportAllJob` sidekiq-cron job runs the
+same `import:all` on any variant. The runs use the `imports` queue, one at a
+time, so a run longer than the interval delays the next one instead of
+overlapping it. The Sidekiq process must be running; the schedule shows under
+the Cron tab of `/admin/sidekiq`. The job needs import credentials
+(`MP_IMPORT_TOKEN`, or `IMPORT_CLIENT_ID` and `IMPORT_CLIENT_SECRET`),
+otherwise every run fails.
+
 ## Run
 
 To start web application in development mode (with auto refresh capability when
@@ -657,6 +667,10 @@ We are currently using the following ENV variables:
       - `IMPORTER_AAI_CLIENT_ID` (Optional) - The client id for the generated
         refresh token (default `ENV["CHECKIN_IDENTIFIER"]`
         or `Rails.application.credentials.checkin[:identifier]`)
+      - `AUTO_IMPORT_ALL_ENABLED` (Optional) - set to `true` to run
+        `import:all` on a schedule with sidekiq-cron (default `false`)
+      - `AUTO_IMPORT_ALL_CRON` (Optional) - cron schedule of the import
+        (default `*/3 * * * *`, every 3 minutes)
 
 ### Linting and code formatting
 
