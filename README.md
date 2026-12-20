@@ -118,8 +118,9 @@ The full import (`./bin/rake import:all`) can also run on a schedule. Set
 `AUTO_IMPORT_ALL_ENABLED=true` (and optionally `AUTO_IMPORT_ALL_CRON`, every 3
 minutes by default) and the `Tasks::ImportAllJob` sidekiq-cron job runs the
 same `import:all` on any variant. The runs use the `imports` queue, one at a
-time, so a run longer than the interval delays the next one instead of
-overlapping it. The Sidekiq process must be running; the schedule shows under
+time, so runs never overlap; while a run still waits in the queue, the
+schedule skips new ones, so a run longer than the interval does not pile up a
+backlog. Each run fetches a fresh client credentials token. The Sidekiq process must be running; the schedule shows under
 the Cron tab of `/admin/sidekiq`. The job needs import credentials
 (`MP_IMPORT_TOKEN`, or `IMPORT_CLIENT_ID` and `IMPORT_CLIENT_SECRET`),
 otherwise every run fails.

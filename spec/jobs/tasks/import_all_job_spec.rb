@@ -28,6 +28,76 @@ RSpec.describe Tasks::ImportAllJob, type: :job do
     end
   end
 
+  context "when import:authorize stores a token in the process" do
+    before do
+      allow(import_all_task).to receive(:invoke) { ENV["MP_IMPORT_TOKEN"] = "token of this run" }
+    end
+
+    around do |example|
+      original = ENV.fetch("MP_IMPORT_TOKEN", nil)
+      ENV.delete("MP_IMPORT_TOKEN")
+      example.run
+    ensure
+      ENV["MP_IMPORT_TOKEN"] = original
+    end
+
+    it "drops the token after the run, so the next run fetches a fresh one" do
+      described_class.perform_now
+
+      expect(ENV.fetch("MP_IMPORT_TOKEN", nil)).to be_nil
+    end
+  end
+
+  context "when a configured MP_IMPORT_TOKEN is set" do
+    before do
+      allow(import_all_task).to receive(:invoke) { ENV["MP_IMPORT_TOKEN"] = "token of this run" }
+    end
+
+    around do |example|
+      original = ENV.fetch("MP_IMPORT_TOKEN", nil)
+      ENV["MP_IMPORT_TOKEN"] = "configured token"
+      example.run
+    ensure
+      ENV["MP_IMPORT_TOKEN"] = original
+    end
+
+    it "keeps the configured token" do
+      described_class.perform_now
+
+      expect(ENV.fetch("MP_IMPORT_TOKEN", nil)).to eq("configured token")
+    end
+  end
+
+  describe "enqueueing" do
+    let(:imports_queue) { instance_double(Sidekiq::Queue, size: waiting) }
+
+    around do |example|
+      adapter = ActiveJob::Base.queue_adapter
+      ActiveJob::Base.queue_adapter = :test
+      example.run
+    ensure
+      ActiveJob::Base.queue_adapter = adapter
+    end
+
+    before { allow(Sidekiq::Queue).to receive(:new).with("imports").and_return(imports_queue) }
+
+    context "with no run waiting in the imports queue" do
+      let(:waiting) { 0 }
+
+      it "enqueues the run" do
+        expect { described_class.perform_later }.to have_enqueued_job(described_class).on_queue("imports")
+      end
+    end
+
+    context "with a run already waiting in the imports queue" do
+      let(:waiting) { 1 }
+
+      it "skips the run, so a slow import does not pile up a backlog" do
+        expect { described_class.perform_later }.not_to have_enqueued_job(described_class)
+      end
+    end
+  end
+
   describe "the cron entry" do
     let(:entry) do
       YAML.safe_load(ERB.new(Rails.root.join("config/schedule.yml").read).result)["tasks_auto_import_all"]
