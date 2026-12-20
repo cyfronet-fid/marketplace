@@ -1,13 +1,4 @@
-%hr.bottom-hr.mb-2
-.font-weight-normal.mb-2
-  = link_to user_dashboard_url do
-    .my-dashboard
-      My Dashboard
-      %span.float-right.arrow-box
-        %i.fas.fa-arrow-right
-%hr.bottom-hr.mt-1.mb-2
-
-%h5.projects-title My Projects
+%h5.projects-title.mt-3 My Projects
 - if projects.active.any?
   %ul.nav.flex-column.project-menu
     - projects.active.each do |project|
