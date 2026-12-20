@@ -8,6 +8,11 @@ infrastructure_state_polling:
   status: "<%= ENV.fetch('INFRASTRUCTURE_POLLING_ENABLED', 'false') == 'true' ? 'enabled' : 'disabled' %>"
   class: "Infrastructure::StatePollingJob"
   queue: default
+tasks_auto_import_all:
+  cron: "<%= ENV.fetch('AUTO_IMPORT_ALL_CRON', '*/3 * * * *') %>"
+  status: "<%= ENV.fetch('AUTO_IMPORT_ALL_ENABLED', 'false') == 'true' ? 'enabled' : 'disabled' %>"
+  class: "Tasks::ImportAllJob"
+  queue: imports
 # Matomo view sync (ADR-0007 D8); Matomo::Configuration reads MP_MATOMO_ENABLED and MP_MATOMO_SYNC_CRON.
 # While Matomo is off there is no entry, so sidekiq-cron deletes the one a
 # previous boot saved, and MP_MATOMO_SYNC_CRON is never parsed.

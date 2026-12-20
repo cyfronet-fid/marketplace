@@ -9,6 +9,7 @@ staging:
   concurrency: 5
 
 queues:
+  - imports
   - active_storage_analysis
   - active_storage_purge
   - pc_subscriber
@@ -23,9 +24,11 @@ queues:
   - ams_subscriber
 
 limits:
+  imports: 1
   pc_subscriber: 1
   ams_subscriber: 1
 
 process_limits:
+  imports: 1
   pc_subscriber: 1
   ams_subscriber: 1
