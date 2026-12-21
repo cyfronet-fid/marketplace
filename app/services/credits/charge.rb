@@ -25,36 +25,45 @@ class Credits::Charge < ApplicationService
     end
   end
 
-  # shown_price is the price the order summary showed, as it sent it back.
-  def initialize(project_item, shown_price:, configuration: Mp::Application.config.credits)
+  # project_items are the Orders placed together: one Order, or a bundle's
+  # main Order and its bundled Orders. shown_price is the price the order
+  # summary showed, as it sent it back.
+  def initialize(project_items, shown_price:, configuration: Mp::Application.config.credits)
     super()
-    @project_item = project_item
+    @project_items = project_items
     @shown_price = shown_price
     @configuration = configuration
   end
 
   def call
-    # The shown price is only compared; the amount charged is the Offer's own.
-    price = Credits::Pricing.order_price(@project_item, configuration: @configuration)
+    # The shown price is only compared; the amounts charged are the Offers' own.
+    price = Credits::Pricing.total(@project_items.map(&:offer), configuration: @configuration)
     raise PriceChanged.new(price:) if @shown_price.to_s != price.to_s
     return if price.nil?
 
-    Credits::LockedBalance.call(@project_item.user, configuration: @configuration) do |balance|
+    # The check covers all the Orders; each is charged its own price, so that
+    # each can be refunded on its own.
+    Credits::LockedBalance.call(@project_items.first.user, configuration: @configuration) do |balance|
       raise InsufficientCredits.new(price:, balance: balance.total) if price > balance.total
 
-      take(balance, price)
+      order_prices.each { |item, item_price| take(balance, item, item_price) }
     end
   end
 
   private
 
+  # Each Order with a price, and its price.
+  def order_prices
+    @project_items.index_with { |item| Credits::Pricing.price(item.offer) }.compact
+  end
+
   # Automatic credits first: they are the ones that expire.
-  def take(balance, price)
+  def take(balance, project_item, price)
     automatic_change = -[price, balance.automatic_amount].min
     added_change = -(price + automatic_change)
     balance.update!(automatic_amount: balance.automatic_amount + automatic_change,
                     added_amount: balance.added_amount + added_change)
     CreditTransaction.create!(user_id: balance.user_id, kind: :charge, automatic_change:, added_change:,
-                              balance_after: balance.total, project_item_id: @project_item.id)
+                              balance_after: balance.total, project_item_id: project_item.id)
   end
 end

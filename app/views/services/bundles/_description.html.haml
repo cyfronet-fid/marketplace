@@ -6,6 +6,7 @@
   .d-flex.top-bundle-wrapper
     %h4.card-title.pt-0.mb-4
       = link_to bundle.name, bundle.service.suspended? ? nil : service_bundle_path(bundle.service, bundle)
+  = render "services/bundles/credit_price", bundle: bundle
 
   .bundle-goals
     - bundle.bundle_goals.each do |goal|

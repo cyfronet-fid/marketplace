@@ -55,6 +55,28 @@ RSpec.describe Credits::Pricing do
     end
   end
 
+  describe ".total" do
+    let(:offers) do
+      [build(:offer, credit_price: 200), build(:offer), build(:offer, internal: false, credit_price: 50)]
+    end
+
+    it "sums the prices the Offers can have" do
+      expect(described_class.total(offers, configuration:)).to eq(200)
+    end
+
+    it "is nil when no Offer has a price" do
+      expect(described_class.total([build(:offer)], configuration:)).to be_nil
+    end
+
+    context "when Credits are off" do
+      let(:configuration) { Credits::Configuration.new("CREDITS_ENABLED" => "false") }
+
+      it "is nil" do
+        expect(described_class.total(offers, configuration:)).to be_nil
+      end
+    end
+  end
+
   describe ".order_price" do
     let(:offer) { create(:offer, credit_price: 300) }
 
@@ -62,17 +84,14 @@ RSpec.describe Credits::Pricing do
       expect(described_class.order_price(build(:project_item, offer:), configuration:)).to eq(300)
     end
 
-    it "is nil for an Order of a bundle, which isn't charged yet" do
-      bundle = create(:bundle, main_offer: offer, offers: [create(:offer)])
+    context "with a bundle" do
+      let(:project_item) do
+        bundle = create(:bundle, main_offer: offer, offers: [create(:offer, credit_price: 200), create(:offer)])
+        build(:project_item, offer:, bundle:)
+      end
 
-      expect(described_class.order_price(build(:project_item, offer:, bundle:), configuration:)).to be_nil
-    end
-
-    context "when Credits are off" do
-      let(:configuration) { Credits::Configuration.new("CREDITS_ENABLED" => "false") }
-
-      it "is nil" do
-        expect(described_class.order_price(build(:project_item, offer:), configuration:)).to be_nil
+      it "adds the prices of the bundled Offers" do
+        expect(described_class.order_price(project_item, configuration:)).to eq(500)
       end
     end
   end
