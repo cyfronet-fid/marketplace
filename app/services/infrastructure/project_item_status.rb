@@ -11,7 +11,9 @@ module Infrastructure::ProjectItemStatus
   end
 
   def self.rejected!(project_item, message)
-    project_item.update!(status: message, status_type: :rejected, deployment_link: nil)
+    return if ProjectItem::Update.call(project_item, status: message, status_type: :rejected, deployment_link: nil)
+
+    raise ActiveRecord::RecordInvalid, project_item
   end
 
   def self.closed!(project_item)
