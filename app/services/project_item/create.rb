@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 class ProjectItem::Create < ApplicationService
-  def initialize(project_item, message = nil, bundle_params: nil)
+  # shown_credit_price is the Credit price the order summary showed.
+  def initialize(project_item, message = nil, bundle_params: nil, shown_credit_price: nil)
     super()
     @project_item = project_item
+    @shown_credit_price = shown_credit_price
     @project = project_item.project
     @message = message
     @bundle_params = bundle_params.respond_to?(:[]) ? bundle_params : {}
@@ -20,6 +22,10 @@ class ProjectItem::Create < ApplicationService
         rolled_back = true
         raise ActiveRecord::Rollback
       end
+
+      # Raises when the price changed or the balance is too small, which rolls
+      # the Order back.
+      Credits::Charge.call(@project_item, shown_price: @shown_credit_price)
 
       if @project_item&.bundle?
         bundled_project_items =

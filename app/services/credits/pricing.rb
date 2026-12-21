@@ -17,4 +17,10 @@ module Credits::Pricing
   def self.price(offer)
     offer.credit_price if priceable?(offer)
   end
+
+  # The Credits the Order costs; nil when it costs none, or Credits are off.
+  # Bundles aren't charged yet. The order summary shows it.
+  def self.order_price(project_item, configuration: Mp::Application.config.credits)
+    price(project_item.offer) if configuration.enabled? && !project_item.bundle?
+  end
 end
