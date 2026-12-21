@@ -27,8 +27,27 @@ RSpec.describe Frontend::NodeAssetsServer, :backend do
     expect(client.get(assets.image_path("hero image.png")).body).to eq("hero")
   end
 
-  it "lets the browser keep a file with the current digest" do
-    expect(client.get(assets.stylesheet_path)["cache-control"]).to include("immutable")
+  it "serves an image with a UTF-8 filename through its encoded URL" do
+    directory.join("images/Łódź.png").write("city")
+
+    expect(client.get(assets.image_path("Łódź.png")).body).to eq("city")
+  end
+
+  it "revalidates even a versioned URL when the mounted file changes before restart" do
+    url = assets.stylesheet_path
+    original = client.get(url)
+    directory.join("custom.css").write("b {}")
+    updated = client.get(url)
+
+    expect([original["cache-control"], updated["cache-control"], updated.body]).to eq(["no-cache", "no-cache", "b {}"])
+  end
+
+  it "does not cache an error when the mounted file disappears before restart" do
+    url = assets.stylesheet_path
+    directory.join("custom.css").delete
+    response = client.get(url)
+
+    expect([response.status, response["cache-control"]]).to eq([404, "no-store"])
   end
 
   it "makes the browser ask again for a file without the current digest" do
@@ -38,7 +57,7 @@ RSpec.describe Frontend::NodeAssetsServer, :backend do
   end
 
   %w[/node/views/secret.html.haml /node/images/../views/secret.html.haml /node/images/%2e%2e/views/secret.html.haml
-     /node/missing.css /services].each do |path|
+     /node/images/%FF.png /node/missing.css /services].each do |path|
     it "gives the request for #{path} to the application" do
       expect(client.get(path).body).to eq("application")
     end

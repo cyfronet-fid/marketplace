@@ -37,10 +37,6 @@ module Frontend
       @digests.key?(name)
     end
 
-    def current?(name, digest)
-      include?(name) && @digests[name] == digest
-    end
-
     private
 
     def address(name)

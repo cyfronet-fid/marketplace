@@ -284,7 +284,8 @@ to PNG. These images have the brand:
 
 The pages scale the logo of the node to a maximum of 160 x 57 pixels and keep
 its proportions. `custom.css` can set a different size. An email uses a width of
-240 pixels.
+240 pixels. Set `ROOT_URL` to the public URL of the application, including the
+scheme, so that email clients can fetch the logo.
 
 The files in `images/` and `custom.css` are public. The other files of the
 directory are not.
