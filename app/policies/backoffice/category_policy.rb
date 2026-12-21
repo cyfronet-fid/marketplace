@@ -34,10 +34,4 @@ class Backoffice::CategoryPolicy < ApplicationPolicy
   def permitted_attributes
     %i[name description eid parent_id logo]
   end
-
-  private
-
-  def coordinator?
-    user&.coordinator?
-  end
 end

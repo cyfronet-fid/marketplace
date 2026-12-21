@@ -22,10 +22,7 @@ class Credits::Renewal < ApplicationService
   def expire
     return if @balance.automatic_amount.zero?
 
-    expired = @balance.automatic_amount
-    @balance.update!(automatic_amount: 0)
-    CreditTransaction.create!(user_id: @balance.user_id, kind: :expiry, automatic_change: -expired,
-                              balance_after: @balance.total)
+    Credits::BalanceChange.call(@balance, kind: :expiry, automatic_change: -@balance.automatic_amount)
   end
 
   # Credit periods follow on from the last one, so the new one doesn't depend
