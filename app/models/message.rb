@@ -23,6 +23,22 @@ class Message < ApplicationRecord
              foreign_key: "messageable_id",
              optional: true
 
+  # The joins of .of_omses compare only the id of the messageable.
+  # Each condition thus names the type, or a record of another type with the same id matches.
+  OMS_CONDITIONS = [
+    "messages.messageable_type = 'ProjectItem' AND offers.primary_oms_id IN (:oms_ids)",
+    "messages.messageable_type = 'Project' AND offers_project_items.primary_oms_id IN (:oms_ids)"
+  ].freeze
+
+  # Messages of ProjectItem OR Project messageables
+  # with one of the OMSes inside their respective offers.primary_oms
+  scope :of_omses,
+        lambda { |oms_ids|
+          where(OMS_CONDITIONS.map { |condition| "(#{condition})" }.join(" OR "), oms_ids: oms_ids)
+            .left_outer_joins(project_item: :offer, project: { project_items: :offer })
+            .distinct
+        }
+
   validates :author_role, presence: true
   validates :author, presence: true, if: :role_user?
 

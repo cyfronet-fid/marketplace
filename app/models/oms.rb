@@ -75,17 +75,7 @@ class OMS < ApplicationRecord
   end
 
   def messages
-    if default?
-      Message.all
-    else
-      # Outer join Message with ProjectItem OR Project messageables
-      # and look for OMS inside their respective offers.primary_oms
-      Message
-        .where("offers.primary_oms_id = ?", self)
-        .or(Message.where("offers_project_items.primary_oms_id = ?", self))
-        .left_outer_joins(project_item: :offer, project: { project_items: :offer })
-        .distinct
-    end
+    default? ? Message.all : Message.of_omses(id)
   end
 
   def events
