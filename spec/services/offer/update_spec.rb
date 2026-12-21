@@ -45,5 +45,55 @@ RSpec.describe Offer::Update, :backend do
 
       expect(bundle).to be_draft
     end
+
+    context "when the offer is invalid" do
+      let(:provider) { build(:provider) }
+      let(:bundled_offer) { build(:offer, service: build(:service, resource_organisation: provider)) }
+      let!(:bundle) do
+        create(
+          :bundle,
+          main_offer: build(:offer, service: build(:service, resource_organisation: provider)),
+          offers: [bundled_offer]
+        )
+      end
+      let(:invalid_draft) { { status: "draft", order_url: "not a url" } }
+
+      it "tells nobody" do
+        expect { described_class.call(bundled_offer, invalid_draft) }.not_to have_enqueued_mail
+      end
+
+      it "keeps the bundle" do
+        described_class.call(bundled_offer, invalid_draft)
+
+        expect(bundle.reload).to be_published
+      end
+    end
+  end
+
+  describe "watchers of an offer" do
+    let(:watcher) { create(:user) }
+    let(:offer) { create(:offer, limited_availability: true, availability_count: 0, users: [watcher]) }
+    let(:available_again) { { "limited_availability" => true, "availability_count" => 5 } }
+    let(:invalid) { available_again.merge("order_url" => "not a url") }
+
+    it "are told when the offer is available again" do
+      expect { described_class.call(offer, available_again) }.to have_enqueued_mail(OfferMailer, :notify_watcher)
+    end
+
+    it "aren't told when the offer is invalid" do
+      expect { described_class.call(offer, invalid) }.not_to have_enqueued_mail
+    end
+
+    it "keep watching when the offer is invalid" do
+      described_class.call(offer, invalid)
+
+      expect(offer.reload.users).to contain_exactly(watcher)
+    end
+  end
+
+  it "returns false for an invalid offer" do
+    offer = create(:offer)
+
+    expect(described_class.call(offer, { order_url: "not a url" })).to be(false)
   end
 end
