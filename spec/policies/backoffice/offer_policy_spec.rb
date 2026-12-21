@@ -97,4 +97,11 @@ RSpec.describe Backoffice::OfferPolicy, backend: true do
       it_behaves_like "deny_test"
     end
   end
+
+  describe "#permitted_attributes" do
+    it "permits the Credit price" do
+      expect(described_class.new(coordinator, build(:offer, service: service)).permitted_attributes)
+        .to include(:credit_price)
+    end
+  end
 end

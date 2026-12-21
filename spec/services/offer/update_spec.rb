@@ -96,4 +96,26 @@ RSpec.describe Offer::Update, :backend do
 
     expect(described_class.call(offer, { order_url: "not a url" })).to be(false)
   end
+
+  describe "Credit price" do
+    let(:offer) { create(:offer, credit_price: 30) }
+
+    it "keeps the price of an offer ordered through the Marketplace" do
+      described_class.call(offer, { "name" => "Renamed" })
+
+      expect(offer.reload.credit_price).to eq(30)
+    end
+
+    it "clears the price when the offer gets an external order" do
+      described_class.call(offer, { "internal" => false, "order_url" => "https://example.com" })
+
+      expect(offer.reload.credit_price).to be_nil
+    end
+
+    it "keeps the price of an invalid offer" do
+      described_class.call(offer, { "internal" => false, "order_url" => "not a url" })
+
+      expect(offer.reload.credit_price).to eq(30)
+    end
+  end
 end
