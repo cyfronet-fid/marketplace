@@ -128,25 +128,47 @@ RSpec.describe "Credits" do
         sign_in(user)
         get favourites_path
         travel(1.minute)
-        create_list(:credit_transaction, 25, user:, kind: :adjustment, added_change: 1, balance_after: 1001)
+        create_list(:credit_transaction, 25, :adjustment, user:, balance_after: 1001)
       end
 
       it "shows 20 transactions on the first page, the newest first" do
         get credits_path
 
-        expect(history.map(&:first)).to eq(["Adjustment"] * 20)
+        expect(history.map(&:first)).to eq(["Credit adjustment Correction"] * 20)
       end
 
       it "shows the older ones on the next page" do
         get credits_path(page: 2)
 
-        expect(history.map(&:first)).to eq((["Adjustment"] * 5) + ["Automatic credits"])
+        expect(history.map(&:first)).to eq((["Credit adjustment Correction"] * 5) + ["Automatic credits"])
+      end
+    end
+
+    context "with a Credit adjustment" do
+      before do
+        coordinator = create(:user, first_name: "Grace", last_name: "Hopper", roles: [:coordinator])
+        sign_in(user)
+        travel_to(Time.zone.local(2026, 12, 10, 9)) { get favourites_path }
+        travel_to(Time.zone.local(2026, 12, 11, 9)) do
+          Credits::Adjustment.call(user, amount: 50, reason: "Project grant", coordinator:)
+          # The signed-in session has timed out by then.
+          sign_in(user)
+          get credits_path
+        end
+      end
+
+      it "shows the change and its reason" do
+        expect(history.first).to eq(["Credit adjustment Project grant", "—", "11-12-2026", "+50", "1050"])
+      end
+
+      it "doesn't show who made it" do
+        expect(page.text).not_to include("Hopper")
       end
     end
 
     context "with another user's Credits" do
       before do
-        create(:credit_transaction, kind: :adjustment, added_change: 50, balance_after: 50)
+        create(:credit_transaction, :adjustment, added_change: 50, balance_after: 50)
         sign_in(user)
         get credits_path
       end

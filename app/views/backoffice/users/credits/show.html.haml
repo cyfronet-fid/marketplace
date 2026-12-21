@@ -1,0 +1,58 @@
+- content_for :title, _("Credits of %{name}") % { name: @user.full_name }
+- breadcrumb :backoffice_user_credits, @user
+
+.container.p-0.backoffice
+  %h1= _("Credits of %{name}") % { name: @user.full_name }
+  %p.text-muted.mb-4= @user.email
+
+  - period_end = @balance.period_ends_at ? l(@balance.period_ends_at.to_date) : _("Not started")
+  .row.mb-4
+    - { _("Available credits") => @overview.available,
+        _("Automatic credits") => @balance.automatic_amount,
+        _("Added credits") => @balance.added_amount,
+        _("Credit period ends") => period_end }.each do |label, value|
+      .col-12.col-md-3.mb-3
+        .card.h-100{ "data-e2e": "credits-card" }
+          %dl.card-body.mb-0
+            %dt.font-weight-normal.text-muted= label
+            %dd.h2.mb-0= value
+  - if @balance.period_ended?
+    %p.text-muted= _("The Credit period has ended. The Automatic credits renew when the balance is next used.")
+
+  %h2.h4.mb-3= _("Credit adjustment")
+  - form_options = { url: backoffice_user_credits_path(@user), method: :patch, html: { "data-e2e": "credit-adjustment" } }
+  = simple_form_for @adjustment, **form_options do |f|
+    = f.error_notification
+    .row
+      .col-12.col-md-3
+        - amount_hint = _("A negative number deducts Credits, Added credits first.")
+        = f.input :amount, as: :integer, label: _("Credits"), hint: amount_hint
+      .col-12.col-md-9
+        = f.input :reason, as: :string, label: _("Reason"), hint: _("The user sees the reason on My credits.")
+    = f.button :submit, _("Save the Credit adjustment"), class: "btn btn-primary mb-4"
+
+  %h2.h4.mb-3= _("History")
+  - if @transactions.empty?
+    %p.text-muted= _("No Credit transactions yet.")
+  - else
+    .table-responsive
+      %table.table{ "data-e2e": "credits-history" }
+        %thead
+          %tr
+            %th{ scope: "col" }= _("Date")
+            %th{ scope: "col" }= _("Change")
+            %th.text-right{ scope: "col" }= _("Credits")
+            %th.text-right{ scope: "col" }= _("Balance")
+            %th{ scope: "col" }= _("Reason")
+            %th{ scope: "col" }= _("Adjusted by")
+        %tbody
+          - @transactions.each do |transaction|
+            %tr
+              %td= l(transaction.created_at.to_date)
+              %td= credit_transaction_description(transaction)
+              %td.text-right= format("%+d", transaction.change)
+              %td.text-right= transaction.balance_after
+              %td= transaction.reason
+              %td= credit_adjustment_author(transaction)
+    -# haml-lint:disable UnescapedHtml
+    != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1
