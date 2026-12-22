@@ -20,8 +20,8 @@ key variant behavior in the code.
 The directories `customization/pl` and `customization/whitelabel` hold the
 views, javascript, images and locales of the pl and whitelabel frontends. The
 variant selects its frontend. The marketplace variant uses the repository
-frontend. A node can put its own files over the frontend of the variant with
-the env variable `CUSTOMIZATION_PATH` (see
+frontend. Only a node of the variant `whitelabel` can put its own files over
+the frontend of the variant, with the env variable `CUSTOMIZATION_PATH` (see
 [Views, locales and scss customization](#views-locales-and-scss-customization)).
 
 Each variant deploys from its own compose file,

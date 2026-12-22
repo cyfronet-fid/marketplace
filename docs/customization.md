@@ -15,6 +15,67 @@ This document covers the look in detail and says when to use the other two.
 variant. The [README](../README.md#environmental-variables) has the list of the
 environment variables.
 
+## Variants, nodes and `CUSTOMIZATION_PATH`
+
+Read this section before you change or review the customization mechanism.
+
+Two directories change the look of a deployment. The two directories have
+different owners:
+
+| Directory | Owner | Variants | Selected by |
+| --- | --- | --- | --- |
+| The frontend of a variant: `customization/pl`, `customization/whitelabel` | The team of this repository. A change is a pull request. | `pl`, `whitelabel` | `MARKETPLACE_VARIANT`, at the build of the image |
+| The directory of a node | The node. The directory is outside this repository. | `whitelabel` only | `CUSTOMIZATION_PATH`, on the containers |
+
+These rules apply:
+
+- A node always runs the image `marketplace-whitelabel`. A node cannot select
+  a different variant.
+- A node cannot change the frontend of a variant. The directory of the node
+  has only the files that differ from `customization/whitelabel`.
+- The team of this repository deploys `pl` and `marketplace`. These
+  deployments have no directory of a node, and no release gave them one.
+- `MARKETPLACE_VARIANT` is the only setting that selects a frontend.
+  `CUSTOMIZATION_PATH` does not select a variant.
+
+### The meaning of `CUSTOMIZATION_PATH` in each release
+
+The variable had a different meaning in the images 4.8.0, 4.8.1 and 5.0.0:
+
+| Release | Value | Meaning |
+| --- | --- | --- |
+| The former `whitelabel-marketplace` | A directory of the node | The files of the node, over the whitelabel frontend in `app/` |
+| 4.8.0, 4.8.1, 5.0.0 | `/marketplace/customization/<variant>`, set by the build of the image | The frontend of the variant. A node that set its own value replaced the full whitelabel frontend, and the node lost all the whitelabel views. |
+| Since 5.0.1 | Empty in the image. A whitelabel node sets a directory of its own. | The files of the node, over `customization/whitelabel` |
+
+The frontend of the same variant stays a permitted value for each variant. A
+deployment that comes from the images 4.8.0 to 5.0.0 can have this value on
+its containers. With this
+value the application has no directory of a node, and uses the frontend of the
+variant one time.
+
+Thus the limit to `whitelabel` is not a breaking change for a release. Before
+5.0.1, a different value on `pl` replaced the `pl` frontend. No release has a
+directory of a node on top of the fr1§ontend of `pl` or of `marketplace`.
+
+### Where the code has these rules
+
+- `customizable_by_nodes` in `config/variants.yml` has the variants that accept
+  a directory of a node.
+- `Frontend::Directories` (`lib/frontend/directories.rb`) decides the meaning
+  of the value: the frontend of the variant, or the directory of a node. The
+  class also stops the boot when the variant does not accept a directory of a
+  node, because this check uses the decision.
+- `config/frontend.directories.js` applies the same rule to the builds of the
+  JavaScript and of the stylesheets. It reads the same list from
+  `config/variants.yml`.
+- The error on `pl` and on `marketplace` is the intended result. A script that
+  gives the variable to the application or to the builds, for example
+  `lib/versions/run_variant_env.sh` with `MP_CUSTOMIZATION`, does not repeat
+  the rule.
+- `Frontend::NodeAssets` (`lib/frontend/node_assets.rb`) sends files only from
+  the directory of a node. The frontend of a variant is in the build.
+
 ## The customization directory
 
 The frontend has three layers. For each file, the application uses the first
@@ -49,7 +110,8 @@ $CUSTOMIZATION_PATH
 └── custom.css        after all the other stylesheets, only for a node
 ```
 
-The boot stops with an error in these two cases:
+The boot of the application, `yarn build` and `yarn build:css` stop with an
+error in these two cases:
 
 - `CUSTOMIZATION_PATH` is not a directory.
 - `CUSTOMIZATION_PATH` is the directory of a node, and the variant does not
@@ -194,12 +256,9 @@ stylesheets, scripts and images in `app/`. `javascript/`, `stylesheets/`,
 `images/`, `config/breadcrumbs/` and the per-variant component templates were
 added with the consolidation; views, locales and gettext work as before.
 
-In the former `whitelabel-marketplace`, the whitelabel frontend was in `app/`,
-and `CUSTOMIZATION_PATH` was free for the node. The images 4.8.0, 4.8.1 and
-5.0.0 used the variable for `customization/whitelabel`. With these images, a
-directory of the node replaced the full whitelabel frontend. Since 5.0.1 the
-variant selects its frontend, and `CUSTOMIZATION_PATH` is free for the node
-again.
+The section
+[Variants, nodes and `CUSTOMIZATION_PATH`](#variants-nodes-and-customization_path)
+gives the meaning of `CUSTOMIZATION_PATH` in each release.
 
 ## Running with a customization
 
@@ -237,26 +296,111 @@ argument, and the image has the assets of the frontend of this variant.
 
 ## Customizing a published image
 
-A node can customize a published image, for example
-`ghcr.io/cyfronet-fid/marketplace-whitelabel`, without a build of its own:
-
-1. Create a directory with the layout above. Put in the directory only the
-   files that differ.
-2. Mount the directory read-only into the web container and into the Sidekiq
-   container, for example at `/customization`. The user `app` of the image
-   must have permission to read the files. Do not use
-   `/marketplace/customization`: that directory has the frontends of the
-   variants.
-3. Set `CUSTOMIZATION_PATH=/customization` on the two containers. The Sidekiq
-   container renders the emails.
-4. Start the two containers again. Do this step also after each change of a
-   file.
+A node can customize the published image
+`ghcr.io/cyfronet-fid/marketplace-whitelabel` without a build of its own. The
+procedures below are for release 5.0.1 and for later releases. The paths in
+the image start with `/marketplace`.
 
 | Part | Mounted into a published image |
 | --- | --- |
 | `images/`, `custom.css` | Used |
 | `views/`, `config/locales/`, `locale/`, `config/breadcrumbs/` | Used |
 | `javascript/`, `stylesheets/` | Not used: the image has the assets of its build |
+
+The application reads the directory only at the start. Thus each procedure has
+a step that starts the containers again.
+
+### Procedure: add the directory of the node
+
+Do this procedure one time.
+
+1. Create a directory on the host, for example
+   `/srv/marketplace/customization`.
+2. Mount the directory read-only into the web container and into the Sidekiq
+   container, for example at `/customization`. Do not use
+   `/marketplace/customization`: that directory has the frontends of the
+   variants.
+3. Make sure that the user `app` of the image has permission to read the
+   files.
+4. Set `CUSTOMIZATION_PATH=/customization` on the two containers. The Sidekiq
+   container renders the emails.
+5. Do not change `MARKETPLACE_VARIANT`.
+6. Start the two containers again.
+
+With Docker Compose, the service of each of the two containers gets these
+lines:
+
+```yaml
+    environment:
+      CUSTOMIZATION_PATH: /customization
+    volumes:
+      - /srv/marketplace/customization:/customization:ro
+```
+
+An empty directory changes nothing. If the containers do not start and the
+output has `CUSTOMIZATION_PATH is not a directory`, a container has no mount at
+this path.
+
+### Procedure: change the logo, the icons and the styles
+
+1. Put the logo in the directory as `images/white-label-logo.png`. The format
+   must be PNG.
+2. Put each icon in `images/` with its name from the table in
+   [Logo and styles](#logo-and-styles).
+3. Put the CSS rules in the file `custom.css` of the directory.
+4. Set `ROOT_URL` to the public URL of the application, with the scheme. Email
+   clients get the logo from this URL.
+5. If the directory has its own `views/layouts/_head.html.haml`, add the line
+   `= render "layouts/node_logo"` after `stylesheet_link_tag`.
+6. If the directory has its own layout, add the line
+   `= render "layouts/node_stylesheet"` at the end of the layout.
+7. Start the two containers again.
+8. Open the home page. Make sure that the header and the footer show the logo.
+9. Open the source of the page. Make sure that the last stylesheet has an
+   address that starts with `/node/custom.css`.
+
+### Procedure: change a page or a text
+
+1. Find the file of the page in the image. Look first in
+   `/marketplace/customization/whitelabel/views`, then in
+   `/marketplace/app/views`.
+2. Copy the file from a container into `views/` of the directory. Keep the
+   relative path. For example, with Docker, for the home page:
+
+   ```bash
+   docker cp <web container>:/marketplace/customization/whitelabel/views/home/index.html.haml \
+     /srv/marketplace/customization/views/home/index.html.haml
+   ```
+
+3. Change the copy. Copy the smallest partial that has the difference, not the
+   full page ([Views](#views)).
+4. For a text, put a YAML file in `config/locales/` of the directory. The file
+   needs only the keys that differ ([Texts](#texts)).
+5. Start the two containers again.
+6. Open each page that the directory changes. Make sure that the page shows
+   the change.
+
+### Procedure: upgrade to a new release of the image
+
+1. Read the notes of the new release in
+   [release_notes](release_notes/README.md). Do the steps of the section
+   "Action required".
+2. Start a container of the new image with the directory of the node.
+3. Compare each view of the directory with the view of the new image, because
+   the view of the image can have changes. For example, for the home page, in
+   the container:
+
+   ```bash
+   diff customization/whitelabel/views/home/index.html.haml \
+     "$CUSTOMIZATION_PATH/views/home/index.html.haml"
+   ```
+
+   If `customization/whitelabel/views` does not have the file, compare with
+   the file in `app/views`.
+4. Apply the changes of the image to the view of the directory.
+5. Start the two containers again.
+6. Open each page that the directory changes. Make sure that the page has no
+   error and shows the change.
 
 ### Logo and styles
 
@@ -288,7 +432,9 @@ its proportions. `custom.css` can set a different size. An email uses a width of
 scheme, so that email clients can fetch the logo.
 
 The files in `images/` and `custom.css` are public. The other files of the
-directory are not.
+directory are not. The application sends a symbolic link in `images/`, and
+`custom.css` as a symbolic link, with the content of the target. Only a person
+who can write to the directory can make such a link.
 
 If the directory has its own `views/layouts/_head.html.haml`, add the line
 `= render "layouts/node_logo"` after `stylesheet_link_tag`. If the directory has
