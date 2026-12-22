@@ -6,6 +6,8 @@ require "rails/all"
 require "humanize"
 require_relative "../lib/matomo/configuration"
 require_relative "../lib/auto_import/configuration"
+require_relative "../lib/credits/configuration"
+require_relative "../lib/frontend/directories"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -53,11 +55,12 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    # lib/matomo and lib/auto_import are required above: config.matomo and
-    # config.auto_import are built before autoloading. This file and
+    # lib/matomo, lib/auto_import, lib/credits and lib/frontend are required
+    # above: config.matomo, config.auto_import, config.credits and
+    # config.frontend_directories are built before autoloading. This file and
     # config/puma.rb require lib/otel_logging: the log formatter is built
     # before autoloading.
-    config.autoload_lib(ignore: %w[assets auto_import matomo otel_logging tasks versions])
+    config.autoload_lib(ignore: %w[assets auto_import credits frontend matomo otel_logging tasks versions])
 
     # Each environment writes the log entries as JSON objects, one object on
     # one line (lib/otel_logging). The application has no text log.
@@ -137,18 +140,21 @@ module Mp
     # see https://guides.rubyonrails.org/i18n.html#configure-the-i18n-module
     config.i18n.load_path += Rails.root.glob("config/locales/**/*.{rb,yml}")
 
-    # Views and locales customization
-    # The dir structure pointed by `$CUSTOMIZATION_PATH` should looks as follow:
-    #   - views          // custom views
-    #   - javascript     // custom scss files (see `config/webpack/environment.js`)
-    #   - config/locales // custom locales
+    # The frontend comes from three layers: the directory of the node
+    # (CUSTOMIZATION_PATH), the frontend of the variant
+    # (customization/<variant>) and the repository. docs/customization.md
+    # gives the structure of a directory. The initializers fast_gettext,
+    # breadcrumbs and assets use the same object.
+    config.frontend_directories =
+      Frontend::Directories.new(
+        node_path: ENV.fetch("CUSTOMIZATION_PATH", nil),
+        variant: config_for(:variants)[:current],
+        root: Rails.root
+      )
+    config.paths["app/views"].unshift(*config.frontend_directories.paths("views").map(&:to_s))
+    config.i18n.load_path += config.frontend_directories.files("config/locales/**/*.{rb,yml}")
 
     config.is_recommendation_panel = ActiveModel::Type::Boolean.new.cast(ENV.fetch("SHOW_RECOMMENDATION_PANEL", true))
-    if ENV["CUSTOMIZATION_PATH"].present?
-      config.paths["app/views"].unshift(File.join(ENV["CUSTOMIZATION_PATH"], "views"))
-      config.i18n.load_path +=
-        Dir[Pathname.new(ENV["CUSTOMIZATION_PATH"]).join("config", "locales", "**", "*.{rb,yml}")]
-    end
 
     config.portal_base_url = ENV.fetch("PORTAL_BASE_URL", "https://eosc-portal.eu")
 
@@ -210,6 +216,9 @@ module Mp
 
     # Raises AutoImport::Configuration::Error when AUTO_IMPORT_ALL_ENABLED is true outside the whitelabel variant.
     config.auto_import = AutoImport::Configuration.new(ENV, variant: config_for(:variants)[:current])
+
+    # Raises Credits::Configuration::Error when CREDITS_GRANT_AMOUNT or CREDITS_PERIOD_DAYS is not a whole number.
+    config.credits = Credits::Configuration.new(ENV)
 
     config.federation_api_base_url = ENV.fetch("FEDERATION_API_BASE_URL", "http://federatedsearch.service.eosc-beyond.eu/federation/services")
     config.aggregator_type = ENV.fetch("AGGREGATOR_TYPE", "pc")

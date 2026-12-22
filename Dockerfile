@@ -1,12 +1,15 @@
 # Stage 0: Build arguments
 ARG RUBY_VERSION=3.3.14
-# One image per deployment. The variant (config/variants.yml) and the directory
-# of its frontend (docs/customization.md) are fixed at build time, because
-# assets:precompile reads them. MARKETPLACE_VARIANT has no default:
-# assets:precompile refuses to run without it. marketplace builds with an
-# empty CUSTOMIZATION_PATH and uses the repository frontend. Example:
-#   docker build --build-arg MARKETPLACE_VARIANT=whitelabel \
-#     --build-arg CUSTOMIZATION_PATH=/marketplace/customization/whitelabel .
+# One image per variant (config/variants.yml). The variant is fixed at build
+# time, because assets:precompile reads it. MARKETPLACE_VARIANT has no default:
+# assets:precompile refuses to run without it. The variant also selects the
+# frontend, customization/<variant>. Example:
+#   docker build --build-arg MARKETPLACE_VARIANT=whitelabel .
+# CUSTOMIZATION_PATH is the customization directory of a node
+# (docs/customization.md). It stays empty in the images of the repository: a
+# node mounts its directory and sets the variable on the container. A node that
+# builds its own image can give the variable as a build argument. Then the
+# JavaScript, the stylesheets and the images of the directory are in the build.
 ARG MARKETPLACE_VARIANT
 ARG CUSTOMIZATION_PATH=""
 

@@ -15,11 +15,15 @@ class Offer::Update < Offer::ApplicationService
     if effective_params["primary_oms_id"] && OMS.find(effective_params["primary_oms_id"])&.custom_params.blank?
       effective_params["oms_params"] = {}
     end
-    @offer.update!(effective_params)
+    # An invalid offer keeps its errors for the form and changes nothing else.
+    @offer.assign_attributes(effective_params)
+    clear_credit_price_it_cant_have
+    return false unless @offer.save
+
     unbundle! if !@offer.published? && public_before
     notify_watchers if availability_notification
     @offer.parent_service.reindex
-    @offer.valid?
+    true
   end
 
   def notify_watchers

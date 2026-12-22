@@ -112,6 +112,8 @@ Rails.application.routes.draw do
   end
 
   resource :profile, only: %i[show edit update destroy]
+  # Read at each request, so switching Credits off takes the page away (404).
+  constraints(->(_) { Mp::Application.config.credits.enabled? }) { resource :credits, only: :show }
 
   resources :providers, only: %i[index show], constraints: { id: pid_format_constraint } do
     scope module: :providers do
@@ -169,6 +171,13 @@ Rails.application.routes.draw do
       resource :unpublish, controller: "catalogues/unpublishes", only: :create
     end
     resources :statistics, only: :index
+    # Read at each request, so switching Credits off takes the pages away (404).
+    constraints(->(_) { Mp::Application.config.credits.enabled? }) do
+      resources :credits, only: :index
+      resources :users, only: [] do
+        resource :credits, controller: "users/credits", only: %i[show update]
+      end
+    end
     get "other_settings", to: "other_settings/scientific_domains#index", as: :scientific_domains
     namespace :other_settings do
       resources :scientific_domains

@@ -19,9 +19,10 @@ key variant behavior in the code.
 
 The directories `customization/pl` and `customization/whitelabel` hold the
 views, javascript, images and locales of the pl and whitelabel frontends. The
-env variable `CUSTOMIZATION_PATH` points the application to one of them (see
+variant selects its frontend. The marketplace variant uses the repository
+frontend. A node can put its own files over the frontend of the variant with
+the env variable `CUSTOMIZATION_PATH` (see
 [Views, locales and scss customization](#views-locales-and-scss-customization)).
-The marketplace variant uses the repository frontend without a customization.
 
 Each variant deploys from its own compose file,
 `docker-compose-<variant>.yml`. The pl and marketplace variants also have a
@@ -553,6 +554,82 @@ no Matomo cookies. To read the Views back without waiting for the night, run
 `bin/rails runner "Matomo::SyncViewsJob.perform_now"`. Tests never need this Matomo: `.env.test` sets
 `MP_MATOMO_ENABLED=false`, also over a `.env` that turns it on.
 
+## Credits
+
+Users can pay for Orders with Credits. Credits are off by default on every
+variant. With `CREDITS_ENABLED=true`, a user's first signed-in request
+starts their Credit period and gives them the Automatic credits, and "My
+credits" (`/credits`) shows the balance and the history of the user's Credits.
+pl and whitelabel link to it from their own user menus. On marketplace, the
+User tab of the EOSC Commons header is to link to it; the header is maintained
+outside this repository. With Credits off, the links and the page are gone and
+no balance is created.
+
+Coordinators manage Credits on the "Credits" page of the backoffice
+(`/backoffice/credits`): they find a user by email and make a Credit
+adjustment with a reason. An addition becomes Added credits, which don't
+expire; a deduction takes Added credits first, then Automatic credits, and
+can't be larger than the balance. Credits can be added to a user who hasn't
+visited yet, without starting their Credit period. The user sees each Credit
+adjustment and its reason on "My credits"; coordinators also see who made it.
+Admins, executives and data administrators who aren't coordinators can't open
+the page. With Credits off, the page and its link are gone.
+
+A provider sets the Credit price of an Offer in the "Credits" section of the
+Offer form's "Order Parameters" step, in the backoffice or on the ordering
+configuration page; the shorter form of a Service with one Offer has the same
+field. The price is optional and, if given, a whole number above zero. Only an
+Offer of a Service or Datasource ordered through the Marketplace (order
+required and internal) keeps a price: saving any other Offer clears it. The
+Service page shows each price, also to signed-out visitors. The public Offer
+API and the search export leave the price out. With Credits off, the field and
+the prices are hidden and saving the form keeps an existing price.
+
+The order summary of an Offer with a price shows the price and the user's
+balance. Placing the Order takes the price at that moment, Automatic credits
+first, then Added credits, in the database transaction that creates the Order.
+With too few Credits no Order is created and the summary says why. If the price
+changed after the summary was shown, the summary is shown again with the new
+price. "My credits" lists each charge with its resource and the Offer's
+category. A later change of the price leaves earlier charges as they are.
+A bundle costs the total of the prices of its main Offer and its bundled
+Offers; an Offer that has no price or can't have one adds nothing. The Service
+page and the order summary show the total. The balance must cover the total,
+and each Order of the bundle is charged its own price, as a charge of its own
+on "My credits". If any Order of the bundle can't be placed or paid for, none
+is placed and nothing is charged. With Credits off, Orders are free.
+
+When an Order becomes rejected, through JIRA, the OMS API or a failed
+deployment, its Credits are refunded in the same database transaction. Each
+Order of a bundle is refunded on its own. Added credits go back as Added
+credits; Automatic credits go back only if the Order was charged in the
+current Credit period, which is renewed first if it has ended. An Order is
+refunded at most once, even if it is reopened and rejected again, and a
+reopened Order isn't charged again. An Order that was ever closed isn't
+refunded, even if it was reopened. Refunds still happen while Credits are off,
+without renewing an ended Credit period, so only its Added credits return. "My
+credits" lists each refund with its resource, and "Credits used in this
+period" subtracts refunds of the period's charges.
+
+No scheduled job renews Credits. When a Credit period has ended, the next use
+of the balance (a signed-in request, an Order or a Credit adjustment)
+expires the unspent Automatic credits, grants new ones and keeps the Added
+credits. Credit periods follow on from each other: a user who comes back after
+missing several gets the current one only. A change to `CREDITS_GRANT_AMOUNT`
+or `CREDITS_PERIOD_DAYS` takes effect from each user's next Credit period.
+Nothing renews while Credits are off.
+
+| Variable | Description | Default | Required |
+| --- | --- | --- | --- |
+| `CREDITS_ENABLED` | Set to `true` to turn Credits on | `false` | No |
+| `CREDITS_GRANT_AMOUNT` | Automatic credits each user receives for a Credit period, a whole number of at least 0 | `1000` | No |
+| `CREDITS_PERIOD_DAYS` | Length of a Credit period in days, a whole number of at least 1 | `90` | No |
+
+When `CREDITS_GRANT_AMOUNT` or `CREDITS_PERIOD_DAYS` is not a whole number in
+its range, the application refuses to boot and names the variable. Only
+`Credits::Configuration` (`lib/credits/configuration.rb`) reads these
+variables.
+
 ## Environmental variables
 
 This project can be customized via numerous environmental variables.
@@ -571,8 +648,9 @@ We are currently using the following ENV variables:
 - `MARKETPLACE_VARIANT` (Optional) - the deployment variant of this process:
   `marketplace` (default), `pl` or `whitelabel`
   (see [Deployment variants](#deployment-variants))
-- `CUSTOMIZATION_PATH` (Optional) - directory with the views, javascript and
-  locales of the variant (see
+- `CUSTOMIZATION_PATH` (Optional) - absolute path of the directory with the
+  views, texts and other frontend files of the node. The files have priority
+  over the frontend of the variant (see
   [Views, locales and scss customization](#views-locales-and-scss-customization))
 - `MP_VERSION` (Optional) - the application's version
   (default taken from the file `./VERSION`)
@@ -934,23 +1012,34 @@ user.save!
 
 ## Views, locales and scss customization
 
-Views, JS and SCSS can be customized by adding `CUSTOMIZATION_PATH` [env variable](#environmental-variables).
-This variable should point to the directory with the following structure:
+A node can replace views, texts and other frontend files without a change of
+this repository. The [env variable](#environmental-variables)
+`CUSTOMIZATION_PATH` gives the absolute path of the directory with the files of
+the node. Each part of the directory is optional:
 
 ```shell
 /my/customization/dir
-  - views
-  - javascript
-  - config/locales
+  - views               # over app/views
+  - config/locales      # added to config/locales
+  - config/breadcrumbs  # added to config/breadcrumbs
+  - locale              # instead of locale (gettext)
+  - javascript          # over app/javascript, at build time
+  - stylesheets         # over app/assets/stylesheets, at build time
+  - images              # over app/assets/images, at build time
 ```
 
-The repository holds two such directories, `customization/pl` and
-`customization/whitelabel`: the frontends of the pl and whitelabel
-[deployment variants](#deployment-variants).
+For each file, the application looks first in the directory of the node, then
+in the frontend of the [deployment variant](#deployment-variants)
+(`customization/<variant>`), then in the repository.
 
-**Warning**: when new SCSS / image / asset is added
-to customization directory rails application
-needs to be restarted.
+The application reads the views, the texts and the breadcrumbs at boot. A node
+can thus mount them into a published image. The JavaScript, the stylesheets and
+the images are in the assets of the image, and a mount does not change them.
+
+Restart the application after a change in the directory.
+
+[docs/customization.md](docs/customization.md) gives the procedure for a
+published image, the rules of each part and the troubleshooting.
 
 ## OG meta_tags
 

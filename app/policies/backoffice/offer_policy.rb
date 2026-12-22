@@ -23,6 +23,7 @@ class Backoffice::OfferPolicy < Backoffice::OrderablePolicy
       :tag_list,
       :limited_availability,
       :availability_count,
+      :credit_price,
       oms_params: {
       },
       parameters_attributes: %i[
@@ -58,10 +59,6 @@ class Backoffice::OfferPolicy < Backoffice::OrderablePolicy
   def managed?
     # Use parent_service to support both Service and DeployableService offers
     coordinator? || record.parent_service&.owned_by?(user) || false
-  end
-
-  def coordinator?
-    user&.coordinator?
   end
 
   def orderless?

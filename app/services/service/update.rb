@@ -16,21 +16,22 @@ class Service::Update < Service::ApplicationService
 
     handle_bundles!(public_before)
 
-    if @service.offers.published.size == 1
-      offer_partial = {
-        service: @service,
-        order_type: @service.order_type.presence,
-        order_url: @service.order_url,
-        status: "published"
-      }
-      Offer::Update.call(@service.offers.first, offer_partial)
-    end
-    true
+    @service.offers.published.size == 1 ? update_only_offer : true
   rescue ActiveRecord::RecordInvalid
     false
   end
 
   private
+
+  def update_only_offer
+    offer_partial = {
+      service: @service,
+      order_type: @service.order_type.presence,
+      order_url: @service.order_url,
+      status: "published"
+    }
+    Offer::Update.call(@service.offers.first, offer_partial)
+  end
 
   def handle_bundles!(public_before)
     notify_bundled_offers! if !public_before && @service.public?

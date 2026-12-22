@@ -1,0 +1,4 @@
+- price = bundle_credit_price(bundle)
+- if price
+  .x-small.mb-3{ "data-e2e": "bundle-credit-price" }
+    = _("Total: %{price}") % { price: credit_amount(price) }

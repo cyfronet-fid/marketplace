@@ -16,33 +16,42 @@ listed in the [README](../README.md#environmental-variables).
 
 ## The customization directory
 
-The frontends of the former `pl-marketplace` and `whitelabel-marketplace`
-repositories are kept in this repository as `customization/pl` and
-`customization/whitelabel`. They are ordinary customization directories:
-nothing in the application refers to them, they take effect only when
-`CUSTOMIZATION_PATH` points to one of them, and they are meant to move to
-repositories of their own. Without `CUSTOMIZATION_PATH` the application
-shows the marketplace frontend from `app/`.
+The frontend has three layers. For each file, the application uses the first
+layer that has the file:
 
-`CUSTOMIZATION_PATH` is an absolute path to a directory with this layout.
-Every part mirrors a directory of the repository, and a file in it replaces
-the repository's file with the same relative path. Everything that is not
-overridden keeps coming from the repository.
+| Priority | Layer | Selected by |
+| --- | --- | --- |
+| 1 | The customization directory of the node | `CUSTOMIZATION_PATH`, optional |
+| 2 | The frontend of the variant, `customization/<variant>` | `MARKETPLACE_VARIANT` |
+| 3 | The repository: `app/`, `config/` and `locale/` | always present |
+
+A node thus overrides only the files that differ from the frontend of its
+variant. The frontends of the former `pl-marketplace` and
+`whitelabel-marketplace` repositories are `customization/pl` and
+`customization/whitelabel`. The `marketplace` variant has no second layer.
+`Frontend::Directories` (`lib/frontend/directories.rb`) gives the order to
+Rails, and `config/frontend.directories.js` gives the same order to the builds
+of the JavaScript and of the stylesheets.
+
+`CUSTOMIZATION_PATH` is the absolute path of a directory with this layout. The
+frontend of a variant has the same layout. Each part is optional.
 
 ```text
 $CUSTOMIZATION_PATH
 ├── views/            over app/views
 ├── config/locales/   added to config/locales
 ├── config/breadcrumbs/  added to config/breadcrumbs, crumb by crumb
-├── locale/           instead of locale/ (gettext); must exist, may be empty
+├── locale/           instead of locale/ (gettext)
 ├── javascript/       over app/javascript
 ├── stylesheets/      over app/assets/stylesheets
 └── images/           over app/assets/images
 ```
 
-Only `locale/` is required: gettext raises at boot
-(`path .../locale could not be found!`) when it is missing. The other
-directories are optional.
+The boot stops with an error if `CUSTOMIZATION_PATH` is not a directory. An
+empty value is the same as no variable.
+
+In the sections below, "the customization directory" is the directory of the
+node or the frontend of the variant.
 
 | Part | Wired in | Read when | After adding a file |
 | --- | --- | --- | --- |
@@ -56,8 +65,8 @@ directories are optional.
 
 ### Views
 
-`$CUSTOMIZATION_PATH/views` is put in front of `app/views`, so lookup is per
-file: `views/layouts/_navbar.html.haml` replaces only the navbar partial,
+`views/` of each customization directory is put in front of `app/views`, so
+lookup is per file: `views/layouts/_navbar.html.haml` replaces only the navbar partial,
 `views/services/show.html.haml` only that page. Layouts and mailer views are
 under `app/views` as well and are overridden the same way. A view that exists
 only in the customization directory is found too, which matters when the
@@ -82,21 +91,22 @@ Limits:
 
 ### Texts
 
-- `config/locales/**/*.{rb,yml}` is loaded after the repository's locale files.
-  A key defined there wins; all other keys fall back to the repository's. A
-  file needs only the keys that differ.
+- `config/locales/**/*.{rb,yml}` is loaded after the repository's locale files:
+  first the files of the variant, then the files of the node. The last
+  definition of a key wins. A file needs only the keys that differ.
 - `locale/` holds the gettext catalogue (`locale/en/marketplace.po`) for
-  strings written as `_("...")`. It replaces the repository's `locale/`
-  directory, it is not merged with it. `rake gettext:find` also scans the
-  customization directory.
+  strings written as `_("...")`. The catalogues do not merge: the first layer
+  with a `locale/` directory supplies all the gettext texts. An empty
+  `locale/` directory thus removes the gettext texts of the lower layers.
+  `rake gettext:find` also scans the customization directories.
 
 ### Breadcrumbs
 
 Breadcrumbs come from the `gretel` gem: `config/breadcrumbs/*.rb` defines
 each crumb with its link and its parent, a view declares its crumb with
 `- breadcrumb :service, @service`, and the layout renders the chain.
-`$CUSTOMIZATION_PATH/config/breadcrumbs/**/*.rb` is loaded after the
-repository's files. Gretel keeps one block per crumb name, so:
+`config/breadcrumbs/**/*.rb` of the variant and then of the node is loaded after
+the repository's files. Gretel keeps one block per crumb name, so:
 
 - A crumb defined in the customization directory replaces the repository's
   crumb with the same name, including its parent.
@@ -113,10 +123,9 @@ two places, if not the page raises.
 
 ### JavaScript
 
-`yarn build` bundles `app/javascript/application.js`. With
-`CUSTOMIZATION_PATH` set, every relative import is resolved against
-`$CUSTOMIZATION_PATH/javascript` first and `app/javascript` second, whether the
-importing file is customized or not:
+`yarn build` bundles `app/javascript/application.js`. Every relative import is
+resolved against `javascript/` of the customization directories first and
+`app/javascript` last, for customized and not customized importing files:
 
 - `javascript/controllers/form_controller.js` replaces that Stimulus
   controller everywhere.
@@ -131,15 +140,15 @@ importing file is customized or not:
 
 `yarn build:css` compiles `app/assets/stylesheets/application.scss` with the
 same rule: an `@import` or `@use` of a relative path is looked up in
-`$CUSTOMIZATION_PATH/stylesheets` first. Overriding `_variables.scss` and
+`stylesheets/` of the customization directories first. Overriding `_variables.scss` and
 `_bootstrap-customizations.scss` is enough for colours and typography;
 `application.scss` itself can be replaced too. Bare imports resolve from
 `node_modules`.
 
 ### Images
 
-`$CUSTOMIZATION_PATH/images` is put in front of the asset paths and all its
-files are precompiled. `image_tag "logo.svg"` and `url("logo.svg")` in a
+`images/` of each customization directory is put in front of the asset paths and
+all its files are precompiled. `image_tag "logo.svg"` and `url("logo.svg")` in a
 stylesheet then serve the customized file. New file names work as well, for
 views in the customization directory that reference them.
 
@@ -154,40 +163,79 @@ stylesheets, scripts and images in `app/`. `javascript/`, `stylesheets/`,
 `images/`, `config/breadcrumbs/` and the per-variant component templates were
 added with the consolidation; views, locales and gettext work as before.
 
+In the former `whitelabel-marketplace`, the whitelabel frontend was in `app/`,
+and `CUSTOMIZATION_PATH` was free for the node. The images 4.8.0, 4.8.1 and
+5.0.0 used the variable for `customization/whitelabel`. With these images, a
+directory of the node replaced the full whitelabel frontend. Since 5.0.1 the
+variant selects its frontend, and `CUSTOMIZATION_PATH` is free for the node
+again.
+
 ## Running with a customization
 
 Development:
 
 ```shell
-export MARKETPLACE_VARIANT=whitelabel        # behaviour, see below
-export CUSTOMIZATION_PATH="$(git rev-parse --show-toplevel)/customization/whitelabel"
+export MARKETPLACE_VARIANT=whitelabel        # behaviour and frontend
+export CUSTOMIZATION_PATH=/path/to/directory # only with a directory of a node
 bin/dev                                      # web, sidekiq, css and js watchers
 ```
 
-| Frontend | `MARKETPLACE_VARIANT` | `CUSTOMIZATION_PATH` |
-| --- | --- | --- |
-| marketplace | `marketplace` | not set |
-| pl | `pl` | `<repository>/customization/pl` |
-| whitelabel | `whitelabel` | `<repository>/customization/whitelabel` |
+A value of `CUSTOMIZATION_PATH` that points to the frontend of the variant has
+no effect: the application uses the directory one time.
 
-`lib/versions/run_variant_env.sh <variant>` sets both, with a database,
-search index and redis database per variant.
+Do not set `CUSTOMIZATION_PATH` to the frontend of another variant, for example
+`customization/pl` with `MARKETPLACE_VARIANT=whitelabel`. The two frontends mix.
+In a published image, a view of the other variant can also use an image that is
+not in the build. Such a page shows an error.
+
+`lib/versions/run_variant_env.sh <variant>` sets the variant, with a database,
+search index and redis database per variant. `MP_CUSTOMIZATION=<directory>`
+adds a directory of a node, for each variant.
 
 `bin/dev` starts foreman, and foreman lets a key in `.env` win over an exported
 variable. Keep `CUSTOMIZATION_PATH` and `MARKETPLACE_VARIANT` out of `.env`
 when switching between deployments, or start with another env file
 (`bin/dev -e path/to/file`).
 
-Production: the directory has to be present and `CUSTOMIZATION_PATH` set both
-when the assets are built and when the application runs.
-`rake assets:precompile` runs `yarn build` and `yarn build:css` and
+Production: `rake assets:precompile` runs `yarn build` and `yarn build:css` and
 fingerprints the images, so JavaScript, stylesheets and images are fixed at
-build time; views and texts are read at boot. The `Dockerfile` takes
-`MARKETPLACE_VARIANT` and `CUSTOMIZATION_PATH` as build arguments and sets
-them in both stages, before its `assets:precompile` step. One image per
-deployment: `docker-compose-<variant>.yml` passes the values of its
-deployment. A customization kept outside the repository must be copied into
-the image first.
+build time; views, texts and breadcrumbs are read at boot. There is one image
+for each variant. The `Dockerfile` takes `MARKETPLACE_VARIANT` as a build
+argument, and the image has the assets of the frontend of this variant.
+`CUSTOMIZATION_PATH` is empty in the published images.
+
+## Customizing a published image
+
+A node can customize a published image, for example
+`ghcr.io/cyfronet-fid/marketplace-whitelabel`, without a build of its own:
+
+1. Create a directory with the layout above. Put in the directory only the
+   files that differ.
+2. Mount the directory read-only into the web container and into the Sidekiq
+   container, for example at `/customization`. The user `app` of the image
+   must have permission to read the files. Do not use
+   `/marketplace/customization`: that directory has the frontends of the
+   variants.
+3. Set `CUSTOMIZATION_PATH=/customization` on the two containers. The Sidekiq
+   container renders the emails.
+4. Start the two containers again. Do this step also after each change of a
+   file.
+
+| Part | Mounted into a published image |
+| --- | --- |
+| `views/`, `config/locales/`, `locale/`, `config/breadcrumbs/` | Used |
+| `javascript/`, `stylesheets/`, `images/` | Not used: the image has the assets of its build |
+
+For a logo or a stylesheet of the node, mount the files into a subdirectory of
+`/marketplace/public`, for example `/marketplace/public/node`. The web server
+sends them as `/node/logo.png`. In a view of the customization directory, use
+the plain address: `%img{ src: "/node/logo.png" }`. The helper `image_tag` with
+the name of a file that is not in the build raises an error.
+
+To customize the JavaScript, the stylesheets and the images of the build, build
+an image of your own from this repository. Copy the directory into the build
+context, and give its path in the image as the build argument
+`CUSTOMIZATION_PATH`.
 
 ## When a customization is not enough
 
@@ -205,7 +253,8 @@ post :exit unless Mp::Variant.marketplace?
 - Keep the condition inline where the behaviour differs. If two deployments
   only look different in code but do the same thing, unify instead of gating.
 - CI runs the whole suite as `marketplace` and the request, lib, helper and
-  routing specs again as `pl` and as `whitelabel`. Examples tagged
+  routing specs again as `pl` and as `whitelabel`, each with the frontend of
+  the variant. Examples tagged
   `variant: :marketplace` are skipped in those two runs; tag marketplace-only
   behaviour that way and stub the `Mp::Variant` predicates to cover the other
   branch.
@@ -222,7 +271,7 @@ deployment.
 ## Preparing a frontend for a deployment
 
 1. Pick the variant whose behaviour the deployment has.
-2. Create the directory with an empty `locale/`.
+2. Create the directory.
 3. Start with branding that needs no views: `stylesheets/_variables.scss`,
    `images/` (logo, favicon), `config/locales/` for texts.
 4. Override views only where markup has to differ, smallest partial first.
@@ -245,12 +294,13 @@ deployment.
 
 | Symptom | Cause |
 | --- | --- |
-| Boot fails with `path .../locale could not be found!` | `$CUSTOMIZATION_PATH/locale` is missing; create it empty |
+| Boot fails with `CUSTOMIZATION_PATH is not a directory` | the path is wrong, or the container has no mount at this path |
+| Pages show the marketplace frontend and not the whitelabel frontend | a mount hides `/marketplace/customization`; mount the directory of the node at a different path |
 | An override is ignored | wrong relative path (it has to match the repository's path below `app/views`, `app/javascript`, `app/assets/stylesheets` or `app/assets/images`), or a restart or rebuild is due (table above) |
 | `undefined local variable or method` in a customized view | the override was written for other Ruby code; its caller passes different locals or the helper is gone |
 | `Breadcrumb :name not found` from a customized view | the view declares a crumb that neither the repository nor `config/breadcrumbs/` of the directory defines |
 | A customized crumb is ignored | the file is not under `config/breadcrumbs/` of the directory, or a restart is due in production |
 | `No route matches` or an undefined `*_path` helper from a customized view | the route exists in another variant or not at all; see "When a customization is not enough" |
-| Styles or scripts unchanged in production | `CUSTOMIZATION_PATH` was not set when `assets:precompile` ran |
-| A customized image is missing in production | the file was added after the assets were built |
+| Styles or scripts unchanged in production | `CUSTOMIZATION_PATH` was not set when `assets:precompile` ran; a mount into a published image does not change them |
+| A customized image is missing in production, or `image_tag` raises `AssetNotFound` | the file was added after the assets were built; see "Customizing a published image" |
 | A new Stimulus controller does nothing | it is not registered in a customized `controllers/index.js` |

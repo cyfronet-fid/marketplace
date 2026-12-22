@@ -21,7 +21,7 @@ class Api::V1::OMSes::Projects::ProjectItemsController < Api::V1::ApplicationCon
   def update
     attributes = permitted_attributes(@project_item)
 
-    if @project_item.update(transform(attributes))
+    if ProjectItem::Update.call(@project_item, transform(attributes))
       excluded_secret_keys = attributes[:user_secrets].present? ? attributes[:user_secrets].keys : []
       render json: serialize_with_obfuscation(@project_item, excluded_secret_keys)
     else

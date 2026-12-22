@@ -92,10 +92,6 @@ class Backoffice::BundlePolicy < ApplicationPolicy
     coordinator? || record.service.owned_by?(user)
   end
 
-  def coordinator?
-    user&.coordinator?
-  end
-
   def orderless?
     record.project_items.none?
   end

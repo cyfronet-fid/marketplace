@@ -252,10 +252,9 @@ ESS and ordering API:
   route and the cascading provider delete, both expected there).
 - The two directories were moved into the repository (2026-09-29) as
   `customization/pl` and `customization/whitelabel`, unchanged apart from a
-  `locale/.keep`. Nothing in the application refers to them; they are used
-  through `CUSTOMIZATION_PATH` like any external directory and are meant to
-  move to repositories of their own. `lib/versions/run_variant_env.sh` and
-  the `Dockerfile` point to them.
+  `locale/.keep`. Since 5.0.1 `MARKETPLACE_VARIANT` selects the directory
+  (`Frontend::Directories`), and `CUSTOMIZATION_PATH` is for the files of a
+  node only. CI thus runs the variants job with the frontend of the variant.
 - Helpers the pl/whitelabel views call: `Presentable::DetailsHelper` returns
   pl's V5 service, datasource and provider sections under pl (classification,
   marketing, maturity, financial information, identifiers, datasource
@@ -339,10 +338,10 @@ ESS and ordering API:
   known `/executive` 404) and the trails themselves (pl "All collections ›
   Services", whitelabel "Home › Services & Datasources › category › service",
   the service tabs opened from the backoffice and the ordering
-  configuration). With `CUSTOMIZATION_PATH` set, the example "shows only the
-  Details tab" in `spec/requests/public/services_spec.rb` fails as expected:
-  the old repositories' `services/_tabs.haml` keeps the About, Details and
-  Reviews tabs; CI runs the variants job without a customization directory.
+  configuration). The example "shows only the Details tab" in
+  `spec/requests/public/services_spec.rb` has the tag
+  `variant: :marketplace`, because the `services/_tabs.haml` of the old
+  repositories keeps the About, Details and Reviews tabs.
   Rule: the directories drift from both sides, so rebuild them after every
   merge of marketplace `development` too, not only after a change in the
   old repositories. Not ported: whitelabel #286 (see Next steps).

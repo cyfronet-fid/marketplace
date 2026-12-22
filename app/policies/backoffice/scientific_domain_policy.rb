@@ -34,10 +34,4 @@ class Backoffice::ScientificDomainPolicy < ApplicationPolicy
   def permitted_attributes
     %i[name eid description parent_id logo]
   end
-
-  private
-
-  def coordinator?
-    user&.coordinator?
-  end
 end

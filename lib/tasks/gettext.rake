@@ -3,8 +3,6 @@
 namespace :gettext do
   def files_to_translate
     files = Dir.glob("{app,lib,config,locale}/**/*.{rb,erb,haml,slim}")
-    files += Dir.glob("#{ENV["CUSTOMIZATION_PATH"]}/**/*.{rb,erb,haml,slim}") unless ENV["CUSTOMIZATION_PATH"].nil?
-
-    files
+    files + Rails.application.config.frontend_directories.files("**/*.{rb,erb,haml,slim}").map(&:to_s)
   end
 end

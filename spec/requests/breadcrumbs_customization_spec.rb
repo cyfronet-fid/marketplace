@@ -6,7 +6,6 @@ RSpec.describe "Breadcrumbs from the customization directory", :backend do
   let(:customization_dir) { Dir.mktmpdir("customization") }
   let(:breadcrumbs_file) { File.join(customization_dir, "config", "breadcrumbs", "marketplace.rb") }
   let!(:original_paths) { Gretel.breadcrumb_paths.dup }
-  let!(:original_customization_path) { ENV.fetch("CUSTOMIZATION_PATH", nil) }
 
   before do
     FileUtils.mkdir_p(File.dirname(breadcrumbs_file))
@@ -15,18 +14,15 @@ RSpec.describe "Breadcrumbs from the customization directory", :backend do
         link "Customized start page", root_path
       end
     RUBY
-    ENV["CUSTOMIZATION_PATH"] = customization_dir
+    allow(Rails.application.config).to receive(:frontend_directories).and_return(
+      Frontend::Directories.new(node_path: customization_dir, variant: "marketplace", root: Rails.root)
+    )
     load Rails.root.join("config/initializers/breadcrumbs.rb")
     Gretel::Crumbs.reset!
     get about_path
   end
 
   after do
-    if original_customization_path
-      ENV["CUSTOMIZATION_PATH"] = original_customization_path
-    else
-      ENV.delete("CUSTOMIZATION_PATH")
-    end
     Gretel.breadcrumb_paths = original_paths
     Gretel::Crumbs.reset!
     FileUtils.remove_entry(customization_dir)

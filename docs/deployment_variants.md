@@ -169,8 +169,8 @@ Rules for migrations:
   records are not locked to internal fields. `marketplace` keeps its rules.
   Permitted attributes follow the variant (pl's V5 form fields, whitelabel's
   `node_ids` scalar without `owner_ids`, bundle `research_activity_ids`);
-  the forms themselves come from `CUSTOMIZATION_PATH`.
-- `CUSTOMIZATION_PATH` — per-deployment `views/`, `config/locales/`,
+  the forms themselves come from `customization/<variant>`.
+- `customization/<variant>` — the frontend of the variant: its `views/`, `config/locales/`,
   `images/` (also precompiled), `javascript/` and `stylesheets/` override the
   repository's same-named files; `config/breadcrumbs/` overrides crumb by
   crumb (`config/initializers/breadcrumbs.rb`), which is how pl keeps its
@@ -185,9 +185,10 @@ Rules for migrations:
   `controllers/form_redirect_controller.js`; pl's `dialog` Stimulus
   controller is in the repository bundle. The directories are kept in the
   repository as `customization/pl` and `customization/whitelabel` (first
-  built by `lib/versions/assemble_customization.sh`) until they get
-  repositories of their own; the application reads them through
-  `CUSTOMIZATION_PATH` only.
+  built by `lib/versions/assemble_customization.sh`). `MARKETPLACE_VARIANT`
+  selects the directory (`Frontend::Directories`). `CUSTOMIZATION_PATH` is for
+  the files of a node, which have priority over the frontend of the variant
+  ([customization.md](customization.md)).
 - Helpers the pl/whitelabel views call — `Presentable::DetailsHelper` returns
   pl's V5 detail sections under `pl` and carries the datasource policy,
   persistent identity system and research product sections everywhere;

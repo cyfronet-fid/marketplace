@@ -35,6 +35,8 @@ class ProjectItem < ApplicationRecord
   has_one :service_opinion, dependent: :restrict_with_error
   has_one :infrastructure, dependent: :destroy
   has_many :statuses, as: :status_holder
+  # Credit transactions are never deleted, so a charged Order stays.
+  has_many :credit_transactions, dependent: :restrict_with_exception
 
   # Update project_items_count on Service through manual callbacks
   # (counter_culture can't handle chained polymorphic associations)
@@ -80,10 +82,6 @@ class ProjectItem < ApplicationRecord
 
   def bundle?
     bundle.present?
-  end
-
-  def new_status(status:, status_type:)
-    update(status: status, status_type: status_type)
   end
 
   def new_status!(status:, status_type:)
