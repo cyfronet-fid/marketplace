@@ -13,11 +13,14 @@ module Frontend
   # Only the variants in customizable_by_nodes (config/variants.yml) accept a
   # directory of a node. For each variant, CUSTOMIZATION_PATH can be the
   # frontend of the variant itself: the images 4.8.0 to 5.0.0 set this value.
+  # Then the node has no directory. The check of the variant is in this class
+  # because the check uses this decision.
   #
   # config/application.rb builds the object one time at boot as
   # config.frontend_directories and requires this file before autoloading.
   # Thus lib/frontend is outside Zeitwerk. The builds of the JavaScript and of
-  # the stylesheets use the same order (config/frontend.directories.js).
+  # the stylesheets use the same order and the same rules
+  # (config/frontend.directories.js).
   class Directories
     # Raised at boot when CUSTOMIZATION_PATH is not a directory, or when the
     # variant does not accept a directory of a node.
@@ -29,7 +32,7 @@ module Frontend
 
     def initialize(node_path:, variant:, root:, customizable_by_nodes:)
       @variant = Pathname.new(root).join("customization", variant.to_s)
-      @node = directory_of_node(node_path)
+      @node = directory_of_node(node_path, variant_directory: @variant)
       return if @node.nil? || customizable_by_nodes
 
       raise Error, "CUSTOMIZATION_PATH is not available for the variant #{variant}: #{@node}"
@@ -56,13 +59,13 @@ module Frontend
 
     private
 
-    def directory_of_node(path)
+    def directory_of_node(path, variant_directory:)
       return if path.blank?
 
       directory = Pathname.new(path).expand_path
       raise Error, "CUSTOMIZATION_PATH is not a directory: #{directory}" unless directory.directory?
 
-      directory unless directory == @variant.expand_path
+      directory unless directory == variant_directory.expand_path
     end
   end
 end
