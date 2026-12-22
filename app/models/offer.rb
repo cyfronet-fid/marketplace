@@ -156,6 +156,8 @@ class Offer < ApplicationRecord
               message: "Quantity must be greater than or equal to 0"
             }
 
+  validates :credit_price, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+
   validate :primary_oms_exists?, if: -> { primary_oms_id.present? }
   validate :check_main_bundles, if: -> { draft? }
 

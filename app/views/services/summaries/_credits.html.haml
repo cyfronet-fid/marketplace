@@ -1,0 +1,13 @@
+-# Rendered inside the order form. The price goes back with the Order, which
+-# Credits::Charge refuses if the price has changed since. A bundle's price is
+-# the total of its Offers. An override that leaves out bundle shows "Price".
+= hidden_field_tag :credit_price, price, id: nil
+- if price
+  .card.offer-description.mb-4
+    .card-body.p-4
+      %h4= _("Credits")
+      %dl.row.mb-0{ "data-e2e": "order-credits" }
+        %dt.col-sm-6.font-weight-normal= local_assigns[:bundle] ? _("Total price") : _("Price")
+        %dd.col-sm-6= credit_amount(price)
+        %dt.col-sm-6.font-weight-normal= _("Your Credit balance")
+        %dd.col-sm-6.mb-0= credit_amount(balance)

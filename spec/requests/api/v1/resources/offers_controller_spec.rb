@@ -1061,7 +1061,7 @@ RSpec.describe Api::V1::Resources::OffersController, :backend, swagger_doc: "v1/
           end
         end
 
-        response 400, "primary_oms model validation failed", document: false, skip: true do
+        response 400, "primary_oms model validation failed", document: false do
           schema "$ref" => "error.json"
           let(:oms) { create(:oms, type: :global, custom_params: { a: { mandatory: true, default: "qwe" } }) }
           let(:offer) { build(:offer, offer_category: service_category) }
@@ -1082,6 +1082,7 @@ RSpec.describe Api::V1::Resources::OffersController, :backend, swagger_doc: "v1/
           run_test! do |response|
             data = JSON.parse(response.body)
             expect(data).to eq({ error: { oms_params: ["can't be blank"] } }.deep_stringify_keys)
+            expect(offer.reload.name).not_to eq("New offer")
           end
         end
 

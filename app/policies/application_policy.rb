@@ -48,4 +48,10 @@ class ApplicationPolicy
       scope.all
     end
   end
+
+  private
+
+  def coordinator?
+    user&.coordinator?
+  end
 end

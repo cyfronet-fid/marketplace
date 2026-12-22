@@ -33,7 +33,8 @@ class Services::SummariesController < Services::ApplicationController
   def do_create(project_item_template, bundle_params)
     authorize(project_item_template)
 
-    project_item = ProjectItem::Create.new(project_item_template, message_text, bundle_params: bundle_params).call
+    project_item = ProjectItem::Create.new(project_item_template, message_text,
+                                           bundle_params: bundle_params, shown_credit_price: params[:credit_price]).call
 
     if project_item.persisted?
       session.delete(session_key)
@@ -47,6 +48,26 @@ class Services::SummariesController < Services::ApplicationController
       flash[:alert] = "Service request configuration is invalid"
       redirect_to url_for([@service, prev_visible_step_key]), alert: "Service request configuration is invalid"
     end
+  rescue Credits::Charge::PriceChanged => e
+    render_again(price_changed_message(e.price))
+  rescue Credits::Charge::InsufficientCredits => e
+    render_again(_("This Order costs %{price}, but your balance is %{balance}.") %
+                   { price: helpers.credit_amount(e.price), balance: helpers.credit_amount(e.balance) })
+  end
+
+  def price_changed_message(price)
+    if price
+      _("The price of this Order has changed to %{price}. Please confirm the Order again.") %
+        { price: helpers.credit_amount(price) }
+    else
+      _("This Order no longer costs Credits. Please confirm the Order again.")
+    end
+  end
+
+  def render_again(alert)
+    flash.now[:alert] = alert
+    setup_show_variables!
+    render :show, status: :unprocessable_content
   end
 
   def step_key
@@ -62,6 +83,9 @@ class Services::SummariesController < Services::ApplicationController
     @offer = @step.offer
     @bundle = @step.bundle
     @bundle_params = session[session_key][:bundled_parameters] || []
+    # Sent back with the Order, so a user never pays a price they haven't seen.
+    @credit_price = Credits::Pricing.order_price(@step.project_item)
+    @credit_balance = current_user.credit_balance&.total || 0
   end
 
   def message_text

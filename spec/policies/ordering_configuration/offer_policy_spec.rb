@@ -5,9 +5,12 @@ require "rails_helper"
 RSpec.describe OrderingConfiguration::OfferPolicy, backend: true do
   let(:user) { create(:user) }
   let(:stranger) { create(:user) }
-  let(:data_administrator) { create(:data_administrator, email: user.email) }
-  let(:provider) { create(:provider, data_administrators: [data_administrator]) }
-  let(:service) { create(:service, resource_organisation: provider) }
+  let(:service) do
+    create(
+      :service,
+      resource_organisation: create(:provider, data_administrators: [create(:data_administrator, email: user.email)])
+    )
+  end
   let(:offer) { build(:offer, service: service) }
 
   subject { described_class }
@@ -25,6 +28,12 @@ RSpec.describe OrderingConfiguration::OfferPolicy, backend: true do
       other_service = create(:service, offers: [build(:offer)])
 
       expect(subject).to_not permit(user, other_service.offers.first)
+    end
+  end
+
+  describe "#permitted_attributes" do
+    it "permits the Credit price" do
+      expect(described_class.new(user, offer).permitted_attributes).to include(:credit_price)
     end
   end
 end

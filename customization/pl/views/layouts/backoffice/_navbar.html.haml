@@ -29,6 +29,9 @@
           - if policy([:backoffice, :backoffice]).show?
             = nav_link controller: :statistics, html_options: { class: "nav-item" } do
               = link_to _("Statistics"), backoffice_statistics_path, class: "nav-link", data: { e2e: "statistics" }
+          - if credits_enabled? && policy([:backoffice, CreditBalance]).index?
+            = nav_link controller: :credits, html_options: { class: "nav-item" } do
+              = link_to _("Credits"), backoffice_credits_path, class: "nav-link", data: { e2e: "credits" }
           - if current_user&.coordinator?
             = nav_link controller: :scientific_domains,
             html_options: { class: "nav-item #{"active" if controller.controller_name.in? other_settings}" } do

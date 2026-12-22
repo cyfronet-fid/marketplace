@@ -208,8 +208,4 @@ class Backoffice::DatasourcePolicy < ApplicationPolicy
       [alternative_identifiers_attributes: %i[id identifier_type value _destroy]]
     ]
   end
-
-  def coordinator?
-    user&.coordinator?
-  end
 end

@@ -18,9 +18,7 @@ class Offer::Delete < Offer::ApplicationService
         @offer.destroy!
       end
 
-    if !@service.deleted? && @service.offers.published.size == 1
-      Offer::Update.call(@service.offers.published.last, { order_type: @service&.order_type })
-    end
+    update_remaining_offer unless @service.deleted?
     @service.reindex
     result
   end

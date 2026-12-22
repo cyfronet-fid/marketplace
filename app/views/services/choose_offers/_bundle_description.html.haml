@@ -3,6 +3,7 @@
     - bundle&.bundle_goals&.each do |goal|
       %span.goal= goal.name
   %h4.card-title.pt-2= bundle.name
+  = render "services/bundles/credit_price", bundle: bundle
 
   .bundle-description
     .card-text.mb-2{ "data-controller" => "parameter" }

@@ -1,0 +1,10 @@
+%h4.mt-4= _("Credits")
+.offer-section-wrapper{ "data-e2e": "offer-credits" }
+  = f.input :credit_price, as: :integer, label: _("Credit price"), required: false, input_html: { min: 1, step: 1 }
+  .tip-box.mb-4
+    %p
+      = _("The Credits a user pays for one order of this offer. Leave it empty for an offer that costs no Credits.")
+    %p
+      %strong= _("The price applies only to orders handled in the Marketplace:")
+      = _("an offer that requires an order and uses the EOSC Order Management System.")
+      = _("On any other offer, the price is cleared when the offer is saved.")

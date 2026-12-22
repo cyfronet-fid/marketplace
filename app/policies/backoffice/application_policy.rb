@@ -65,10 +65,6 @@ class Backoffice::ApplicationPolicy < ApplicationPolicy
     user&.admin?
   end
 
-  def coordinator?
-    user&.coordinator?
-  end
-
   def data_administrator?
     user&.data_administrator?
   end
