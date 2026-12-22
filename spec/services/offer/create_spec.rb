@@ -35,4 +35,26 @@ RSpec.describe Offer::Create, :backend do
       expect(Ess::UpdateJob).not_to have_been_enqueued.with(hash_including("data_type" => "service"))
     end
   end
+
+  context "with a Credit price" do
+    let(:pl) { false }
+
+    context "when the offer is ordered through the Marketplace" do
+      let(:offer) { build(:offer, service: service, credit_price: 30) }
+
+      it "keeps the price" do
+        expect(offer.reload.credit_price).to eq(30)
+      end
+    end
+
+    context "when the offer has an external order" do
+      let(:offer) do
+        build(:offer, service: service, internal: false, order_url: "https://example.com", credit_price: 30)
+      end
+
+      it "clears the price" do
+        expect(offer.reload.credit_price).to be_nil
+      end
+    end
+  end
 end

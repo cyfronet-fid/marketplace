@@ -34,12 +34,18 @@ class User < ApplicationRecord
   has_many :identities, class_name: "UserIdentity", dependent: :destroy, inverse_of: :user
 
   has_one :primary_identity, -> { where(primary: true) }, class_name: "UserIdentity", inverse_of: :user
+  has_one :credit_balance, dependent: :destroy
+  # Credit transactions are never deleted.
+  has_many :credit_transactions, dependent: :restrict_with_exception
 
   validates :first_name, presence: true
   validates :last_name, presence: true
   validates :email, presence: true
   validates :uid, presence: true, unless: -> { Mp::Variant.pl? }
   validates :email, uniqueness: { case_sensitive: false }, if: -> { Mp::Variant.pl? }
+
+  # Every user with the email, ignoring case: only pl keeps emails unique.
+  scope :with_email, ->(email) { where("LOWER(email) = ?", email.strip.downcase) }
 
   # pl-marketplace dropped users.uid and reads it from the primary identity.
   def uid

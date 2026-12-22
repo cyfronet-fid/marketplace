@@ -41,10 +41,6 @@ class Backoffice::ApprovalRequestPolicy < Backoffice::ApplicationPolicy
 
   private
 
-  def coordinator?
-    user&.coordinator?
-  end
-
   def data_administrator?
     user&.data_administrator?
   end
