@@ -5,6 +5,7 @@ require_relative "boot"
 require "rails/all"
 require "humanize"
 require_relative "../lib/matomo/configuration"
+require_relative "../lib/auto_import/configuration"
 require_relative "../lib/credits/configuration"
 require_relative "../lib/frontend/directories"
 
@@ -54,11 +55,12 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    # lib/matomo, lib/credits and lib/frontend are required above: config.matomo,
-    # config.credits and config.frontend_directories are built before autoloading.
-    # This file and config/puma.rb require lib/otel_logging: the log formatter
-    # is built before autoloading.
-    config.autoload_lib(ignore: %w[assets credits frontend matomo otel_logging tasks versions])
+    # lib/matomo, lib/auto_import, lib/credits and lib/frontend are required
+    # above: config.matomo, config.auto_import, config.credits and
+    # config.frontend_directories are built before autoloading. This file and
+    # config/puma.rb require lib/otel_logging: the log formatter is built
+    # before autoloading.
+    config.autoload_lib(ignore: %w[assets auto_import credits frontend matomo otel_logging tasks versions])
 
     # Each environment writes the log entries as JSON objects, one object on
     # one line (lib/otel_logging). The application has no text log.
@@ -211,6 +213,19 @@ module Mp
 
     # Raises Matomo::Configuration::Error when MP_MATOMO_ENABLED is true without a valid URL and site ID.
     config.matomo = Matomo::Configuration.new(ENV)
+
+    # Off outside the whitelabel variant, also with AUTO_IMPORT_ALL_ENABLED=true.
+    config.auto_import = AutoImport::Configuration.new(ENV, variant: config_for(:variants)[:current])
+
+    # The warning about an AUTO_IMPORT_ALL_ENABLED without effect goes to the log
+    # and, through Rails.error, to Sentry. config/initializers/sentry.rb starts
+    # Sentry after this class body, so the report waits for the initializers.
+    config.after_initialize do |app|
+      next unless (warning = app.config.auto_import.warning)
+
+      Rails.logger.warn(warning)
+      Rails.error.report(AutoImport::Configuration::IgnoredSetting.new(warning), handled: true, severity: :warning)
+    end
 
     # Raises Credits::Configuration::Error when CREDITS_GRANT_AMOUNT or CREDITS_PERIOD_DAYS is not a whole number.
     config.credits = Credits::Configuration.new(ENV)

@@ -616,9 +616,10 @@ Mechanism, per deployment (`CUSTOMIZATION_PATH=/path/to/dir`):
       pages, offers and bundles, mailers, federation, admin) and port any
       helper or controller method they still miss; then drop from the
       directories the files whose differences turn out cosmetic.
-- [ ] whitelabel #286 (`065f1fe7`): `Tasks::ImportAllJob` scheduled with
+- [x] whitelabel #286 (`065f1fe7`): `Tasks::ImportAllJob` scheduled with
       sidekiq-cron (`config/schedule.yml`, `sidekiq-cron` gem, `Procfile`).
-      Decide: port under `whitelabel` only or for every variant.
+      Ported under `whitelabel` only, off by default
+      (`AUTO_IMPORT_ALL_ENABLED`, `AutoImport::Configuration`).
 - [ ] Build the breadcrumb trail in the controllers and drop `gretel`:
       `docs/tickets/breadcrumbs_controller_trail.md`.
 

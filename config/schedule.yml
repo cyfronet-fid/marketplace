@@ -19,3 +19,12 @@ matomo_sync_views:
   # Passes the time of the run, which retries keep, so they read the same days.
   date_as_argument: true
 <% end %>
+# Scheduled import, whitelabel only; AutoImport::Configuration reads
+# AUTO_IMPORT_ALL_ENABLED and AUTO_IMPORT_ALL_CRON. While the import is off
+# there is no entry, so sidekiq-cron deletes the one a previous boot saved.
+<% if Mp::Application.config.auto_import.enabled? %>
+tasks_auto_import_all:
+  cron: "<%= Mp::Application.config.auto_import.cron %>"
+  class: "Tasks::ImportAllJob"
+  queue: imports
+<% end %>
