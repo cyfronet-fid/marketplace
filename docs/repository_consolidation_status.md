@@ -619,7 +619,8 @@ Mechanism, per deployment (`CUSTOMIZATION_PATH=/path/to/dir`):
       directories the files whose differences turn out cosmetic.
 - [x] whitelabel #286 (`065f1fe7`): `Tasks::ImportAllJob` scheduled with
       sidekiq-cron (`config/schedule.yml`, `sidekiq-cron` gem, `Procfile`).
-      Ported for every variant, off by default (`AUTO_IMPORT_ALL_ENABLED`).
+      Ported under `whitelabel` only, off by default
+      (`AUTO_IMPORT_ALL_ENABLED`, `AutoImport::Configuration`).
 - [ ] Build the breadcrumb trail in the controllers and drop `gretel`:
       `docs/tickets/breadcrumbs_controller_trail.md`.
 

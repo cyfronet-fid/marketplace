@@ -3,6 +3,9 @@
 require "rake"
 
 module Tasks
+  # The scheduled import, whitelabel only. config/schedule.yml runs it on
+  # AUTO_IMPORT_ALL_CRON while AUTO_IMPORT_ALL_ENABLED is true
+  # (AutoImport::Configuration).
   class ImportAllJob < ApplicationJob
     queue_as :imports
 
@@ -14,6 +17,16 @@ module Tasks
     before_enqueue { throw :abort if Sidekiq::Queue.new("imports").size.positive? }
 
     def perform
+      # There is no cron entry while the scheduled import is off, but a retry
+      # from before or a manual run can still start the job.
+      return unless Mp::Application.config.auto_import.enabled?
+
+      import_all
+    end
+
+    private
+
+    def import_all
       # import:authorize keeps the token it fetches in ENV, which the worker
       # process outlives; restore it so the next run fetches a fresh token.
       token = ENV.fetch("MP_IMPORT_TOKEN", nil)

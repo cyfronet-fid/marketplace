@@ -4,8 +4,13 @@ require "rails_helper"
 
 RSpec.describe Tasks::ImportAllJob, type: :job do
   let(:import_all_task) { instance_double(Rake::Task, invoke: true) }
+  let(:auto_import_env) { { "AUTO_IMPORT_ALL_ENABLED" => "true" } }
+  let(:schedule) { YAML.safe_load(ERB.new(Rails.root.join("config/schedule.yml").read).result) }
 
   before do
+    allow(Mp::Application.config).to receive(:auto_import).and_return(
+      AutoImport::Configuration.new(auto_import_env, variant: "whitelabel")
+    )
     allow(Rake::Task).to receive(:clear)
     allow(Rails.application).to receive(:load_tasks)
     allow(Rake::Task).to receive(:[]).with("import:all").and_return(import_all_task)
@@ -99,15 +104,7 @@ RSpec.describe Tasks::ImportAllJob, type: :job do
   end
 
   describe "the cron entry" do
-    let(:entry) do
-      YAML.safe_load(ERB.new(Rails.root.join("config/schedule.yml").read).result)["tasks_auto_import_all"]
-    end
-
-    before { allow(ENV).to receive(:fetch).and_call_original }
-
-    it "is disabled by default" do
-      expect(entry["status"]).to eq("disabled")
-    end
+    let(:entry) { schedule["tasks_auto_import_all"] }
 
     it "runs every 3 minutes by default" do
       expect(entry["cron"]).to eq("*/3 * * * *")
@@ -117,22 +114,43 @@ RSpec.describe Tasks::ImportAllJob, type: :job do
       expect(entry.slice("class", "queue")).to eq("class" => "Tasks::ImportAllJob", "queue" => "imports")
     end
 
-    it "is enabled when AUTO_IMPORT_ALL_ENABLED is true" do
-      allow(ENV).to receive(:fetch).with("AUTO_IMPORT_ALL_ENABLED", "false").and_return("true")
+    context "with AUTO_IMPORT_ALL_CRON" do
+      let(:auto_import_env) { { "AUTO_IMPORT_ALL_ENABLED" => "true", "AUTO_IMPORT_ALL_CRON" => "*/15 * * * *" } }
 
-      expect(entry["status"]).to eq("enabled")
+      it "runs on that schedule" do
+        expect(entry["cron"]).to eq("*/15 * * * *")
+      end
+    end
+  end
+
+  # There is no cron entry then, but a retry or a manual run still starts the job.
+  context "with the scheduled import off" do
+    let(:auto_import_env) { { "AUTO_IMPORT_ALL_ENABLED" => "false" } }
+
+    it "has no cron entry, so sidekiq-cron deletes the one of a previous boot" do
+      expect(schedule).not_to have_key("tasks_auto_import_all")
     end
 
-    it "stays disabled for any other value of AUTO_IMPORT_ALL_ENABLED" do
-      allow(ENV).to receive(:fetch).with("AUTO_IMPORT_ALL_ENABLED", "false").and_return("1")
+    it "doesn't import" do
+      described_class.perform_now
 
-      expect(entry["status"]).to eq("disabled")
+      expect(Rake::Task).not_to have_received(:[])
     end
 
-    it "reads the schedule from AUTO_IMPORT_ALL_CRON" do
-      allow(ENV).to receive(:fetch).with("AUTO_IMPORT_ALL_CRON", "*/3 * * * *").and_return("*/15 * * * *")
+    context "with a configured MP_IMPORT_TOKEN" do
+      around do |example|
+        original = ENV.fetch("MP_IMPORT_TOKEN", nil)
+        ENV["MP_IMPORT_TOKEN"] = "configured token"
+        example.run
+      ensure
+        ENV["MP_IMPORT_TOKEN"] = original
+      end
 
-      expect(entry["cron"]).to eq("*/15 * * * *")
+      it "keeps the token" do
+        described_class.perform_now
+
+        expect(ENV.fetch("MP_IMPORT_TOKEN", nil)).to eq("configured token")
+      end
     end
   end
 end
