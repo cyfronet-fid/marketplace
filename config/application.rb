@@ -214,8 +214,18 @@ module Mp
     # Raises Matomo::Configuration::Error when MP_MATOMO_ENABLED is true without a valid URL and site ID.
     config.matomo = Matomo::Configuration.new(ENV)
 
-    # Raises AutoImport::Configuration::Error when AUTO_IMPORT_ALL_ENABLED is true outside the whitelabel variant.
+    # Off outside the whitelabel variant, also with AUTO_IMPORT_ALL_ENABLED=true.
     config.auto_import = AutoImport::Configuration.new(ENV, variant: config_for(:variants)[:current])
+
+    # The warning about an AUTO_IMPORT_ALL_ENABLED without effect goes to the log
+    # and, through Rails.error, to Sentry. config/initializers/sentry.rb starts
+    # Sentry after this class body, so the report waits for the initializers.
+    config.after_initialize do |app|
+      next unless (warning = app.config.auto_import.warning)
+
+      Rails.logger.warn(warning)
+      Rails.error.report(AutoImport::Configuration::IgnoredSetting.new(warning), handled: true, severity: :warning)
+    end
 
     # Raises Credits::Configuration::Error when CREDITS_GRANT_AMOUNT or CREDITS_PERIOD_DAYS is not a whole number.
     config.credits = Credits::Configuration.new(ENV)

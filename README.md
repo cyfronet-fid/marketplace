@@ -118,8 +118,9 @@ You can omit images downloading by set variable `MP_IMPORT_RESCUE_MODE` to `true
 Under the `whitelabel` variant, the full import (`./bin/rake import:all`) can
 also run on a schedule. Set `AUTO_IMPORT_ALL_ENABLED=true` (and optionally
 `AUTO_IMPORT_ALL_CRON`, every 3 minutes by default) and the
-`Tasks::ImportAllJob` sidekiq-cron job runs the same `import:all`. The other
-variants refuse to boot with `AUTO_IMPORT_ALL_ENABLED=true`. Only
+`Tasks::ImportAllJob` sidekiq-cron job runs the same `import:all`. On the other
+variants the scheduled import stays off: with `AUTO_IMPORT_ALL_ENABLED=true`
+each process logs a warning at boot and reports it to Sentry. Only
 `AutoImport::Configuration` (`lib/auto_import/configuration.rb`) reads these
 variables. While the scheduled import is off there is no cron entry. The runs
 use the `imports` queue, one at a time, so runs never overlap; while a run
@@ -752,7 +753,7 @@ We are currently using the following ENV variables:
         or `Rails.application.credentials.checkin[:identifier]`)
       - `AUTO_IMPORT_ALL_ENABLED` (Optional, `whitelabel` only) - set to
         `true` to run `import:all` on a schedule with sidekiq-cron (default
-        `false`); the other variants refuse to boot with `true`
+        `false`); the other variants ignore `true` and log a warning
       - `AUTO_IMPORT_ALL_CRON` (Optional) - cron schedule of the import
         (default `*/3 * * * *`, every 3 minutes)
 

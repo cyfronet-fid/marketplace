@@ -23,7 +23,7 @@ RSpec.describe AutoImport::Configuration do
     let(:env) { { "AUTO_IMPORT_ALL_ENABLED" => "true" } }
 
     it { is_expected.to be_enabled }
-    it { is_expected.to have_attributes(cron: "*/3 * * * *") }
+    it { is_expected.to have_attributes(cron: "*/3 * * * *", warning: nil) }
   end
 
   context "with AUTO_IMPORT_ALL_CRON" do
@@ -43,8 +43,13 @@ RSpec.describe AutoImport::Configuration do
       let(:env) { { "AUTO_IMPORT_ALL_ENABLED" => "true" } }
       let(:variant) { other_variant }
 
-      it "refuses to boot" do
-        expect { configuration }.to raise_error(described_class::Error, /only the whitelabel variant/)
+      it { is_expected.not_to be_enabled }
+
+      it "warns that the setting has no effect" do
+        expect(configuration.warning).to eq(
+          "AUTO_IMPORT_ALL_ENABLED is true, but only the whitelabel variant imports on a schedule " \
+          "(MARKETPLACE_VARIANT is #{other_variant.inspect}); the scheduled import is off"
+        )
       end
     end
 
@@ -53,6 +58,7 @@ RSpec.describe AutoImport::Configuration do
       let(:variant) { other_variant }
 
       it { is_expected.not_to be_enabled }
+      it { is_expected.to have_attributes(warning: nil) }
     end
   end
 end

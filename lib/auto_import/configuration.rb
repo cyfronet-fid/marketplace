@@ -5,13 +5,15 @@ module AutoImport
   # AUTO_IMPORT_ALL_* env vars, the names the whitelabel repository used.
   # config/application.rb builds it once at boot as config.auto_import; no
   # other code reads AUTO_IMPORT_ALL_*. Only the whitelabel variant imports on
-  # a schedule.
+  # a schedule: on another variant the import is off, AUTO_IMPORT_ALL_ENABLED
+  # has no effect and #warning says so.
   #
   # config/application.rb requires this file before autoloading exists, so
   # lib/auto_import is outside Zeitwerk.
   class Configuration
-    # Raised at boot when the scheduled import is enabled on another variant.
-    class Error < StandardError
+    # Reported, not raised, after boot when AUTO_IMPORT_ALL_ENABLED is true on
+    # another variant: the setting does not stop the processes of the instance.
+    class IgnoredSetting < StandardError
     end
 
     DEFAULT_CRON = "*/3 * * * *"
@@ -20,24 +22,21 @@ module AutoImport
     attr_reader :cron
 
     def initialize(env, variant:)
-      @enabled = ActiveModel::Type::Boolean.new.cast(env.fetch("AUTO_IMPORT_ALL_ENABLED", false))
+      @requested = ActiveModel::Type::Boolean.new.cast(env.fetch("AUTO_IMPORT_ALL_ENABLED", false)) || false
       @cron = env["AUTO_IMPORT_ALL_CRON"].presence || DEFAULT_CRON
       @variant = variant.to_s
-
-      validate! if enabled?
     end
 
     def enabled?
-      @enabled
+      @requested && @variant == VARIANT
     end
 
-    private
+    # Why AUTO_IMPORT_ALL_ENABLED=true has no effect, or nil when it has one.
+    def warning
+      return unless @requested && !enabled?
 
-    def validate!
-      return if @variant == VARIANT
-
-      raise Error, "AUTO_IMPORT_ALL_ENABLED is true, but only the #{VARIANT} variant imports on a schedule " \
-                   "(MARKETPLACE_VARIANT is #{@variant.inspect})"
+      "AUTO_IMPORT_ALL_ENABLED is true, but only the #{VARIANT} variant imports on a schedule " \
+        "(MARKETPLACE_VARIANT is #{@variant.inspect}); the scheduled import is off"
     end
   end
 end
