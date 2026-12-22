@@ -20,8 +20,8 @@ key variant behavior in the code.
 The directories `customization/pl` and `customization/whitelabel` hold the
 views, javascript, images and locales of the pl and whitelabel frontends. The
 variant selects its frontend. The marketplace variant uses the repository
-frontend. A node can put its own files over the frontend of the variant with
-the env variable `CUSTOMIZATION_PATH` (see
+frontend. Only a node of the variant `whitelabel` can put its own files over
+the frontend of the variant, with the env variable `CUSTOMIZATION_PATH` (see
 [Views, locales and scss customization](#views-locales-and-scss-customization)).
 
 Each variant deploys from its own compose file,
@@ -633,8 +633,9 @@ We are currently using the following ENV variables:
 - `MARKETPLACE_VARIANT` (Optional) - the deployment variant of this process:
   `marketplace` (default), `pl` or `whitelabel`
   (see [Deployment variants](#deployment-variants))
-- `CUSTOMIZATION_PATH` (Optional) - absolute path of the directory with the
-  views, texts and other frontend files of the node. The files have priority
+- `CUSTOMIZATION_PATH` (Optional, only for the variant `whitelabel`) - absolute
+  path of the directory with the logo, the styles, the views, the texts and
+  other frontend files of the node. The files have priority
   over the frontend of the variant (see
   [Views, locales and scss customization](#views-locales-and-scss-customization))
 - `MP_VERSION` (Optional) - the application's version
@@ -992,8 +993,8 @@ user.save!
 
 ## Views, locales and scss customization
 
-A node can replace views, texts and other frontend files without a change of
-this repository. The [env variable](#environmental-variables)
+A node of the variant `whitelabel` can replace the logo, the styles, views, texts
+and other frontend files without a change of this repository. The [env variable](#environmental-variables)
 `CUSTOMIZATION_PATH` gives the absolute path of the directory with the files of
 the node. Each part of the directory is optional:
 
@@ -1005,16 +1006,18 @@ the node. Each part of the directory is optional:
   - locale              # instead of locale (gettext)
   - javascript          # over app/javascript, at build time
   - stylesheets         # over app/assets/stylesheets, at build time
-  - images              # over app/assets/images, at build time
+  - images              # over app/assets/images
+  - custom.css          # after all the other stylesheets
 ```
 
 For each file, the application looks first in the directory of the node, then
 in the frontend of the [deployment variant](#deployment-variants)
 (`customization/<variant>`), then in the repository.
 
-The application reads the views, the texts and the breadcrumbs at boot. A node
-can thus mount them into a published image. The JavaScript, the stylesheets and
-the images are in the assets of the image, and a mount does not change them.
+The application reads the images, `custom.css`, the views, the texts and the
+breadcrumbs at boot. A node can thus mount them into a published image. The
+files in `javascript` and `stylesheets` need a build, and a mount does not
+change them.
 
 Restart the application after a change in the directory.
 

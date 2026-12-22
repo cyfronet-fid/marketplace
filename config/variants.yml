@@ -8,6 +8,10 @@ default: &default
     - marketplace
     - pl
     - whitelabel
+  # The variants that accept a customization directory of a node
+  # (CUSTOMIZATION_PATH, docs/customization.md).
+  customizable_by_nodes:
+    - whitelabel
   current: <%= ENV.fetch("MARKETPLACE_VARIANT", "marketplace") %>
 
 test:
