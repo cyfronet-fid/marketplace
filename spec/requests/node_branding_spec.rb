@@ -42,12 +42,40 @@ RSpec.describe "Branding of a whitelabel node", :backend, type: :request do
       expect(style).to match(/--node-logo: url\("[^"]*#{Regexp.escape(logo_path)}"\)/)
     end
 
+    it "limits the size of the logo of the node in the footer" do
+      selector = response.parsed_body.css("head style").text[/img\[src\*="([^"]+)"\] { max-width: 160px;/, 1]
+
+      expect(response.parsed_body.css("footer img").pluck("src")).to include(a_string_including(selector))
+    end
+
     it "uses the icon of the node" do
       expect(response.parsed_body.at_css("link[rel=icon]")["href"]).to end_with(node_assets.image_path("favicon.ico"))
     end
 
     it "loads the stylesheet of the node after the other stylesheets" do
       expect(response.parsed_body.css("link[rel=stylesheet]").last["href"]).to end_with(node_assets.stylesheet_path)
+    end
+  end
+
+  context "when an image of the node has the name of a stylesheet or of a script of the build" do
+    before do
+      FileUtils.mkdir_p(directory.join("images"))
+      directory.join("images/application.css").write("a {}")
+      directory.join("images/application.js").write("alert(1)")
+      allow(Rails.application.config).to receive(:node_assets).and_return(node_assets)
+      get about_path
+    end
+
+    it "uses the stylesheet of the build" do
+      hrefs = response.parsed_body.css("link[rel=stylesheet]").pluck("href")
+
+      expect(hrefs).to be_present.and(all(satisfy { |href| href.exclude?("/node/") }))
+    end
+
+    it "uses the script of the build" do
+      sources = response.parsed_body.css("script[src]").pluck("src")
+
+      expect(sources).to be_present.and(all(satisfy { |source| source.exclude?("/node/") }))
     end
   end
 
