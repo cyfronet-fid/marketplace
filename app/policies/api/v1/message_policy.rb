@@ -3,17 +3,7 @@
 class Api::V1::MessagePolicy < ApplicationPolicy
   class Scope < Scope
     def resolve
-      if user.default_oms_administrator?
-        scope.all
-      else
-        # Outer join chosen messages with ProjectItem OR Project messageables
-        # and look if user is administrating an oms inside their respective offers.primary_oms
-        scope
-          .where("offers.primary_oms_id IN (?)", user.administrated_oms_ids)
-          .or(scope.where("offers_project_items.primary_oms_id IN (?)", user.administrated_oms_ids))
-          .left_outer_joins(project_item: :offer, project: { project_items: :offer })
-          .distinct
-      end
+      user.default_oms_administrator? ? scope.all : scope.of_omses(user.administrated_oms_ids)
     end
   end
 

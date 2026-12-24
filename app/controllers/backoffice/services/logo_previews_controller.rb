@@ -28,8 +28,9 @@ class Backoffice::Services::LogoPreviewsController < Backoffice::ApplicationCont
     elsif logo.present?
       blob, ext = ImageHelper.base_64_to_blob_stream(logo["base64"])
       path = ImageHelper.to_temp_file(blob, ext)
-      resized_logo = Vips::Image.new_from_file(path).resize_to_limit!(180, 120)
-      send_file resized_logo.path, type: ext
+      resized_logo = ImageProcessing::Vips.source(path).resize_to_limit!(180, 120)
+      # The content, not the path: the file of a Tempfile does not stay after the action.
+      send_data File.binread(resized_logo.path), type: Rack::Mime.mime_type(ext)
     elsif has_service_logo
       redirect_to url_for(@service.logo.variant(resize_to_limit: [180, 120]))
     else

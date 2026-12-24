@@ -158,7 +158,7 @@ class Backoffice::ServicesController < Backoffice::ApplicationController
   end
 
   def valid_logo?(logo)
-    logo.blank? || ImageHelper.image_ext_permitted?(Rack::Mime::MIME_TYPES.invert[logo["type"]])
+    logo.blank? || ImageHelper.image_type_permitted?(logo["type"])
   end
 
   def filter_classes

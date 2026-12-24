@@ -8,6 +8,54 @@ RSpec.describe Message, :backend do
   it { is_expected.to validate_presence_of(:author_role) }
   it { is_expected.to validate_presence_of(:scope) }
 
+  describe ".of_omses" do
+    context "when a project has the id of a project item of the OMS" do
+      let(:oms) { create(:oms) }
+      let(:project_item) { create(:project_item, id: 900_001, offer: build(:offer, primary_oms: oms)) }
+      let(:message_of_the_project_item) { create(:message, messageable: project_item) }
+      let(:message_of_the_project) { create(:message, messageable: project_item.project) }
+      let(:message_of_the_project_with_the_same_id) do
+        create(:message, messageable: create(:project, id: project_item.id))
+      end
+
+      before do
+        message_of_the_project_item
+        message_of_the_project
+        message_of_the_project_with_the_same_id
+      end
+
+      it "has only the messages of the project item of the OMS and of the project of this item" do
+        expect(described_class.of_omses(oms.id)).to contain_exactly(message_of_the_project_item, message_of_the_project)
+      end
+    end
+
+    context "when a project item has the id of a project of the OMS" do
+      let(:oms) { create(:oms) }
+      let(:project_item) do
+        create(:project_item, project: create(:project, id: 900_002), offer: build(:offer, primary_oms: oms))
+      end
+      let(:message_of_the_project_item) { create(:message, messageable: project_item) }
+      let(:message_of_the_project) { create(:message, messageable: project_item.project) }
+      let(:message_of_the_project_item_with_the_same_id) do
+        create(
+          :message,
+          messageable:
+            create(:project_item, id: project_item.project.id, offer: build(:offer, primary_oms: create(:oms)))
+        )
+      end
+
+      before do
+        message_of_the_project_item
+        message_of_the_project
+        message_of_the_project_item_with_the_same_id
+      end
+
+      it "has only the messages of the project item of the OMS and of the project of this item" do
+        expect(described_class.of_omses(oms.id)).to contain_exactly(message_of_the_project_item, message_of_the_project)
+      end
+    end
+  end
+
   describe "#author" do
     context "if role_user?" do
       before { allow(subject).to receive(:role_user?).and_return(true) }

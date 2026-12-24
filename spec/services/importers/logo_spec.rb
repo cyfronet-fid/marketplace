@@ -37,21 +37,36 @@ RSpec.describe Importers::Logo, :backend do
       end
     end
 
+    # The example uses the real conversion: Active Storage blocks the SVG loader
+    # of vips, and a stub of vips hides the error.
     context "when image is svg" do
+      let(:svg) { Rails.root.join("spec/fixtures/files/PDB_logo_rect_medium.svg").binread }
+
       before do
+        allow(Vips::Image).to receive(:new_from_buffer).and_call_original
         stub_request(:get, url)
           .with(headers: { "User-Agent" => "Ruby/OpenURI" })
-          .to_return(body: "<svg></svg>", headers: { "Content-Type" => "image/svg+xml" })
+          .to_return(body: svg, headers: { "Content-Type" => "image/svg+xml" })
       end
 
       it "returns element of proper content type" do
         expect(attachable[:content_type]).to eq("image/png")
       end
 
-      it "calls Vips with scale=2" do
-        attachable
+      it "returns a PNG image" do
+        expect(Vips::Image.new_from_buffer(attachable[:io].read, "").get("vips-loader")).to eq("pngload_buffer")
+      end
+    end
 
-        expect(Vips::Image).to have_received(:new_from_buffer).with("<svg></svg>", "scale=2")
+    context "when the svg image is corrupt" do
+      before do
+        stub_request(:get, url)
+          .with(headers: { "User-Agent" => "Ruby/OpenURI" })
+          .to_return(body: "corrupt-bytes", headers: { "Content-Type" => "image/svg+xml" })
+      end
+
+      it "returns nil" do
+        expect(attachable).to be_nil
       end
     end
 

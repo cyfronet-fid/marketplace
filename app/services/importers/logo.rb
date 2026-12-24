@@ -26,7 +26,7 @@ class Importers::Logo < ApplicationService
 
       { io: convert_to_png(file), filename: "#{SecureRandom.uuid}.png", content_type: PNG_CONTENT_TYPE }
     end
-  rescue Vips::Error => e
+  rescue Vips::Error, Svg::ConvertToPng::Error => e
     Rails.logger.error "Error on processing logo from #{@url}: #{e.message}"
 
     nil
@@ -47,12 +47,15 @@ class Importers::Logo < ApplicationService
   end
 
   def convert_to_png(file)
-    option = file.content_type == SVG_CONTENT_TYPE ? "scale=2" : ""
-    image = Vips::Image.new_from_buffer(file.read, option)
-
-    io = StringIO.new(image.write_to_buffer(".png"))
+    io = StringIO.new(png_content(file))
     io.set_encoding("binary")
     io.rewind
     io
+  end
+
+  def png_content(file)
+    return Svg::ConvertToPng.call(file.read) if file.content_type == SVG_CONTENT_TYPE
+
+    Vips::Image.new_from_buffer(file.read, "").write_to_buffer(".png")
   end
 end

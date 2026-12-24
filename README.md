@@ -50,6 +50,9 @@ You need:
   [nvm](https://github.com/nvm-sh/nvm) with the same versions.
 - [vips](https://github.com/libvips/libvips), the image processor of rails 7
   and of the ImageProcessing gem
+- `rsvg-convert` of [librsvg](https://gitlab.gnome.org/GNOME/librsvg), the
+  converter of the SVG logos (`brew install librsvg`, or
+  `apt install librsvg2-bin`)
 - [docker compose v2](https://docs.docker.com/compose/) for the background
   services and for the [local deployment](#local-deployment)
 

@@ -14,13 +14,27 @@ class ServiceMailer < ApplicationMailer
     @service = service
     @common_categories = common_categories
     @common_scientific_domains = common_scientific_domains
-    if @service.logo.attached? && @service.logo.variable?
-      attachments.inline["logo.png"] = File.read(ActiveStorage::Blob.service.send(:path_for, @service.logo.key))
-    end
+    logo = logo_content(@service.logo)
+    attachments.inline["logo.png"] = logo if logo
     interests = []
     interests << ("categories" if @common_categories.present?) <<
       ("scientific domains" if @common_scientific_domains.present?)
     subject = "New service in your #{interests.join(" and ")} of interests"
     mail(to: subscriber_email, subject: subject, template_name: "new_service")
+  end
+
+  private
+
+  # An email client does not show an SVG image, thus an SVG logo becomes a PNG
+  # image. The email has no logo if the conversion is not possible.
+  def logo_content(logo)
+    return unless logo.attached? && logo.variable?
+
+    content = logo.download
+    logo.content_type == Svg::RasterVariation::CONTENT_TYPE ? Svg::ConvertToPng.call(content) : content
+  rescue Svg::ConvertToPng::Error => e
+    Rails.logger.error "Error on processing logo of the service #{@service.id}: #{e.message}"
+
+    nil
   end
 end
