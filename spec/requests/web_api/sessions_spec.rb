@@ -3,17 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "WebApi session" do
-  # The OmniAuth token verifier reads ActionController::Base.config, so a stub would not reach it.
-  shared_context "with forgery protection on" do
-    around do |example|
-      protection = ActionController::Base.allow_forgery_protection
-      ActionController::Base.allow_forgery_protection = true
-      example.run
-    ensure
-      ActionController::Base.allow_forgery_protection = protection
-    end
-  end
-
   # config/routes.rb draws the auth mock in development only, so the routes are drawn again under the stubs.
   shared_context "with the auth mock on in development" do
     before do
