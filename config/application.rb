@@ -7,6 +7,7 @@ require "humanize"
 require_relative "../lib/matomo/configuration"
 require_relative "../lib/credits/configuration"
 require_relative "../lib/frontend/directories"
+require_relative "../lib/node/configuration"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -54,11 +55,11 @@ module Mp
     config.active_support.cache_format_version = 7.1
     config.active_support.disable_to_s_conversion = true
 
-    # lib/matomo, lib/credits and lib/frontend are required above: config.matomo,
-    # config.credits and config.frontend_directories are built before autoloading.
+    # lib/matomo, lib/credits, lib/frontend and lib/node are required above: config.matomo,
+    # config.credits, config.frontend_directories and config.node are built before autoloading.
     # This file and config/puma.rb require lib/otel_logging: the log formatter
     # is built before autoloading.
-    config.autoload_lib(ignore: %w[assets credits frontend matomo otel_logging tasks versions])
+    config.autoload_lib(ignore: %w[assets credits frontend matomo node otel_logging tasks versions])
 
     # Each environment writes the log entries as JSON objects, one object on
     # one line (lib/otel_logging). The application has no text log.
@@ -214,6 +215,9 @@ module Mp
 
     # Raises Credits::Configuration::Error when CREDITS_GRANT_AMOUNT or CREDITS_PERIOD_DAYS is not a whole number.
     config.credits = Credits::Configuration.new(ENV)
+
+    # The Node name and the form links that GET /web_api/session sends.
+    config.node = Node::Configuration.new(ENV, variant: config_for(:variants)[:current])
 
     config.federation_api_base_url = ENV.fetch("FEDERATION_API_BASE_URL", "http://federatedsearch.service.eosc-beyond.eu/federation/services")
     config.aggregator_type = ENV.fetch("AGGREGATOR_TYPE", "pc")

@@ -77,6 +77,8 @@ gem "rswag-api"
 gem "rswag-ui"
 gem "simple_token_authentication"
 gem "active_model_serializers"
+# Serializers of /web_api. New serializers use Alba, not active_model_serializers.
+gem "alba"
 
 # jira
 gem "jira-ruby"
@@ -123,6 +125,8 @@ end
 
 group :test do
   gem "parallel_tests"
+  # Validates /web_api responses against the pinned copy of the contract (spec/contracts).
+  gem "openapi_first"
   gem "factory_bot_rails"
   gem "shoulda-matchers", "~> 6.5"
   gem "capybara"

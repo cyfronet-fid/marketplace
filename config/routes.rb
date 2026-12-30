@@ -6,7 +6,10 @@ Rails.application.routes.draw do
   ############################## IMPORTANT!!! ################################
   # !!! Code of high security risk impact !!!
   # AAI service authentication is skipped for tests purpose
-  get "users/login" => "users/auth_mock#login" if Rails.env.development? && Mp::Application.config.auth_mock
+  # GET for a link, POST for the login form of the React app (GET /web_api/session gives the path).
+  if Rails.env.development? && Mp::Application.config.auth_mock
+    match "users/login" => "users/auth_mock#login", :via => %i[get post], :as => :users_login
+  end
 
   #############################################################################
 
@@ -253,6 +256,11 @@ Rails.application.routes.draw do
   end
 
   resource :api_docs, only: %i[show create]
+
+  # The JSON API of the React backoffice (ADR-0013), in every variant.
+  namespace :web_api do
+    resource :session, only: :show
+  end
 
   resource :admin, only: :show
   namespace :admin do
