@@ -260,6 +260,9 @@ Rails.application.routes.draw do
   # The JSON API of the React backoffice (ADR-0013), in every variant.
   namespace :web_api do
     resource :session, only: :show
+
+    # Keep last in the scope: every other /web_api path answers the not_found problem.
+    match "(*path)", to: "unknown_paths#show", via: :all, format: false
   end
 
   resource :admin, only: :show
