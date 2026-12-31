@@ -1,0 +1,5 @@
+-#
+  The stylesheet of the node (docs/customization.md). Each layout renders it after
+  the stylesheet of EOSC Commons, so that the rules of the node have priority.
+- if (stylesheet = Rails.application.config.node_assets.stylesheet_path)
+  = stylesheet_link_tag stylesheet

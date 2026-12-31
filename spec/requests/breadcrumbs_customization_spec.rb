@@ -15,7 +15,12 @@ RSpec.describe "Breadcrumbs from the customization directory", :backend do
       end
     RUBY
     allow(Rails.application.config).to receive(:frontend_directories).and_return(
-      Frontend::Directories.new(node_path: customization_dir, variant: "marketplace", root: Rails.root)
+      Frontend::Directories.new(
+        node_path: customization_dir,
+        variant: "marketplace",
+        root: Rails.root,
+        customizable_by_nodes: true
+      )
     )
     load Rails.root.join("config/initializers/breadcrumbs.rb")
     Gretel::Crumbs.reset!

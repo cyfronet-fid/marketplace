@@ -1,0 +1,11 @@
+-#
+  The header logo is a background image in application.css, thus the logo of the
+  node (docs/customization.md) needs a CSS variable. The other logos are img
+  elements: they get the size of the logo of the repository, 160 x 57. The
+  selector of these elements is the address that Frontend::NodeAssets gives.
+- node_logo = Rails.application.config.node_assets.image_path("white-label-logo.png")
+- if node_logo
+  %style
+    :plain
+      :root { --node-logo: url("#{image_path("white-label-logo.png")}"); --node-logo-size: contain; }
+      img[src*="#{node_logo}"] { max-width: 160px; max-height: 57px; object-fit: contain; }

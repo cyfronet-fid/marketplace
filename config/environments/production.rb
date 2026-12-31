@@ -116,6 +116,7 @@ Rails.application.configure do
 
   # Mailer settings
   config.action_mailer.default_url_options = { host: ENV.fetch("ROOT_URL", nil) }
+  config.action_mailer.asset_host = ENV["ROOT_URL"].presence
   config.action_mailer.delivery_method = :smtp
 
   # SMTP settings. The misspelled SMPT_* names stay as a fallback: the
